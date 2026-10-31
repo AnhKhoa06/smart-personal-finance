@@ -20,8 +20,19 @@ export class User {
     type: 'varchar',
     length: 255,
     select: false,
+    nullable: true,
   })
-  passwordHash: string;
+  passwordHash: string | null;
+
+  @Column({
+    name: 'google_id',
+    type: 'varchar',
+    length: 64,
+    unique: true,
+    nullable: true,
+    select: false,
+  })
+  googleId: string | null;
 
   @Column({ name: 'full_name', type: 'varchar', length: 100 })
   fullName: string;
@@ -52,4 +63,7 @@ export class User {
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
+
+  @Column({ name: 'avatar_url', type: 'varchar', length: 512, nullable: true })
+  avatarUrl: string | null;
 }

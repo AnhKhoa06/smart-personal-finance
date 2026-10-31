@@ -12,10 +12,18 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
-import { CurrentUser, type AuthUser } from '../common/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  type AuthUser,
+} from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { AuthService } from './auth.service';
-import { ChangePasswordDto, LoginDto, RegisterDto } from './dto/auth.dto';
+import {
+  ChangePasswordDto,
+  GoogleLoginDto,
+  LoginDto,
+  RegisterDto,
+} from './dto/auth.dto';
 import type { Session } from './tokens.service';
 
 const REFRESH_COOKIE = 'refresh_token';
@@ -55,31 +63,67 @@ export class AuthController {
   }
 
   private readRefreshCookie(req: Request): string | undefined {
-    const value = (req.cookies as Record<string, unknown> | undefined)?.[REFRESH_COOKIE];
+    const value = (req.cookies as Record<string, unknown> | undefined)?.[
+      REFRESH_COOKIE
+    ];
     return typeof value === 'string' ? value : undefined;
   }
 
   @Post('register')
   @Throttle({ default: { limit: 10, ttl: MINUTE } })
-  async register(@Body() dto: RegisterDto, @Res({ passthrough: true }) res: Response) {
+  async register(
+    @Body() dto: RegisterDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const { user, wallet, session } = await this.auth.register(dto);
     this.setRefreshCookie(res, session);
-    return { accessToken: session.accessToken, expiresIn: session.expiresIn, user, wallet };
+    return {
+      accessToken: session.accessToken,
+      expiresIn: session.expiresIn,
+      user,
+      wallet,
+    };
   }
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 10, ttl: MINUTE } })
-  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
+  async login(
+    @Body() dto: LoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const { user, session } = await this.auth.login(dto);
     this.setRefreshCookie(res, session);
-    return { accessToken: session.accessToken, expiresIn: session.expiresIn, user };
+    return {
+      accessToken: session.accessToken,
+      expiresIn: session.expiresIn,
+      user,
+    };
+  }
+
+  @Post('google')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: MINUTE } })
+  async google(
+    @Body() dto: GoogleLoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { user, session } = await this.auth.googleLogin(dto.credential);
+    this.setRefreshCookie(res, session);
+    return {
+      accessToken: session.accessToken,
+      expiresIn: session.expiresIn,
+      user,
+    };
   }
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 30, ttl: MINUTE } })
-  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     try {
       const session = await this.auth.refresh(this.readRefreshCookie(req));
       this.setRefreshCookie(res, session);

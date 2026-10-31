@@ -10,6 +10,8 @@ import { CategoriesModule } from './categories/categories.module';
 import { validateEnv } from './config/env.validation';
 import { UsersModule } from './users/users.module';
 import { WalletsModule } from './wallets/wallets.module';
+import { TransactionsModule } from './transactions/transactions.module';
+import { TransfersModule } from './transfers/transfers.module';
 
 @Module({
   imports: [
@@ -36,6 +38,8 @@ import { WalletsModule } from './wallets/wallets.module';
     WalletsModule,
     CategoriesModule,
     AuthModule,
+    TransactionsModule,
+    TransfersModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

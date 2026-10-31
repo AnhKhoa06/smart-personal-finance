@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { PasswordService } from './password.service';
 import { RefreshToken } from './refresh-token.entity';
 import { TokensService } from './tokens.service';
+import { GoogleAuthService } from './google-auth.service';
 
 @Module({
   imports: [
@@ -16,6 +17,6 @@ import { TokensService } from './tokens.service';
     UsersModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, PasswordService, TokensService],
+  providers: [AuthService, PasswordService, TokensService, GoogleAuthService],
 })
 export class AuthModule {}

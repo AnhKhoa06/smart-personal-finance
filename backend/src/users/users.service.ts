@@ -1,4 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { Wallet } from '../wallets/wallet.entity';
@@ -6,7 +10,7 @@ import { WalletsService } from '../wallets/wallets.service';
 import { SetupDto } from './dto/setup.dto';
 import { User } from './user.entity';
 
-export type UserProfile = Omit<User, 'passwordHash'>;
+export type UserProfile = Omit<User, 'passwordHash' | 'googleId'>;
 
 export function toProfile(user: User): UserProfile {
   return {
@@ -19,6 +23,7 @@ export function toProfile(user: User): UserProfile {
     cycleStartDay: user.cycleStartDay,
     onboardingCompleted: user.onboardingCompleted,
     createdAt: user.createdAt,
+    avatarUrl: user.avatarUrl,
   };
 }
 
@@ -55,8 +60,14 @@ export class UsersService {
       .getOne();
   }
 
-  async updatePasswordHash(userId: number, passwordHash: string, manager?: EntityManager) {
-    await (manager ?? this.dataSource.manager).update(User, userId, { passwordHash });
+  async updatePasswordHash(
+    userId: number,
+    passwordHash: string,
+    manager?: EntityManager,
+  ) {
+    await (manager ?? this.dataSource.manager).update(User, userId, {
+      passwordHash,
+    });
   }
 
   /** Tạo người dùng, và nếu có thiết lập ban đầu thì tạo luôn ví đầu tiên. Gọi trong transaction. */
@@ -89,7 +100,11 @@ export class UsersService {
       }
       Object.assign(user, this.setupColumns(setup));
       await manager.save(user);
-      const wallet = await this.wallets.createInitial(manager, user.id, setup.wallet);
+      const wallet = await this.wallets.createInitial(
+        manager,
+        user.id,
+        setup.wallet,
+      );
       return { user, wallet };
     });
   }
@@ -101,5 +116,38 @@ export class UsersService {
       cycleStartDay: setup.cycleStartDay ?? 1,
       onboardingCompleted: true,
     };
+  }
+
+  findByEmail(email: string) {
+    return this.repo
+      .createQueryBuilder('u')
+      .addSelect('u.googleId')
+      .where('u.email = :email', { email })
+      .getOne();
+  }
+
+  findByGoogleId(googleId: string) {
+    return this.repo.findOne({ where: { googleId } });
+  }
+
+  async linkGoogle(userId: number, googleId: string, picture: string | null) {
+    await this.repo.update(userId, {
+      googleId,
+      ...(picture ? { avatarUrl: picture } : {}),
+    });
+    return this.repo.findOneByOrFail({ id: userId });
+  }
+
+  createGoogleUser(data: {
+    email: string;
+    fullName: string;
+    googleId: string;
+    avatarUrl: string | null;
+  }) {
+    return this.repo.save(this.repo.create({ ...data, passwordHash: null }));
+  }
+
+  async setAvatar(userId: number, avatarUrl: string) {
+    await this.repo.update(userId, { avatarUrl });
   }
 }

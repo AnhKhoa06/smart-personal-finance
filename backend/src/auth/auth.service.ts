@@ -10,6 +10,7 @@ import { toProfile, UsersService } from '../users/users.service';
 import { ChangePasswordDto, LoginDto, RegisterDto } from './dto/auth.dto';
 import { PasswordService } from './password.service';
 import { TokensService } from './tokens.service';
+import { GoogleAuthService } from './google-auth.service';
 
 const INVALID_LOGIN = 'Email hoặc mật khẩu không đúng';
 const SESSION_EXPIRED = 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại';
@@ -32,6 +33,7 @@ export class AuthService {
     private readonly passwords: PasswordService,
     private readonly tokens: TokensService,
     private readonly dataSource: DataSource,
+    private readonly google: GoogleAuthService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -66,7 +68,7 @@ export class AuthService {
 
   async login(dto: LoginDto) {
     const user = await this.users.findByEmailWithPassword(dto.email);
-    if (!user) {
+    if (!user || !user.passwordHash) {
       await this.passwords.compareDummy(dto.password);
       throw new UnauthorizedException(INVALID_LOGIN);
     }
@@ -120,8 +122,15 @@ export class AuthService {
   async changePassword(userId: number, dto: ChangePasswordDto) {
     const user = await this.users.findByIdWithPassword(userId);
     if (!user) throw new NotFoundException('Không tìm thấy người dùng');
+    if (!user.passwordHash) {
+      throw new BadRequestException(
+        'Tài khoản này đăng nhập bằng Google, chưa có mật khẩu',
+      );
+    }
 
-    if (!(await this.passwords.compare(dto.currentPassword, user.passwordHash))) {
+    if (
+      !(await this.passwords.compare(dto.currentPassword, user.passwordHash))
+    ) {
       throw new BadRequestException('Mật khẩu hiện tại không đúng');
     }
     if (dto.newPassword === dto.currentPassword) {
@@ -137,5 +146,47 @@ export class AuthService {
       await this.tokens.revokeAllForUser(user.id, manager);
       return this.tokens.createSession(user, undefined, manager);
     });
+  }
+
+  async googleLogin(credential: string) {
+    const g = await this.google.verify(credential);
+
+    let user = await this.users.findByGoogleId(g.sub);
+    if (!user) {
+      const byEmail = await this.users.findByEmail(g.email);
+      if (byEmail) {
+        if (byEmail.googleId && byEmail.googleId !== g.sub) {
+          throw new UnauthorizedException(
+            'Không xác minh được tài khoản Google',
+          );
+        }
+        user = await this.users.linkGoogle(byEmail.id, g.sub, g.picture);
+      } else {
+        try {
+          const name = (g.name || g.email.split('@')[0]).trim().slice(0, 100);
+          user = await this.users.createGoogleUser({
+            email: g.email,
+            fullName:
+              name.length >= 2 ? name : g.email.split('@')[0].padEnd(2, '_'),
+            googleId: g.sub,
+            avatarUrl: g.picture,
+          });
+        } catch (error) {
+          if (isUniqueViolation(error))
+            throw new ConflictException(
+              'Tài khoản đang được tạo, vui lòng thử lại',
+            );
+          throw error;
+        }
+      }
+    } else if (g.picture && user.avatarUrl !== g.picture) {
+      // Cập nhật nếu người dùng đổi ảnh bên Google
+      await this.users.setAvatar(user.id, g.picture);
+      user.avatarUrl = g.picture;
+    }
+
+    await this.tokens.purgeExpired(user.id);
+    const session = await this.tokens.createSession(user);
+    return { user: toProfile(user), session };
   }
 }

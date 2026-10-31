@@ -57,3 +57,10 @@ export class ChangePasswordDto {
   @Password()
   newPassword: string;
 }
+
+export class GoogleLoginDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(4096)
+  credential: string;
+}

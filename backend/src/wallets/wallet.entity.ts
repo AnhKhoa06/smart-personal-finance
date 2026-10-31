@@ -13,12 +13,13 @@ import { User } from '../users/user.entity';
 export const WALLET_TYPES = ['cash', 'bank', 'e_wallet'] as const;
 export type WalletType = (typeof WALLET_TYPES)[number];
 
+// Một người dùng không có hai ví trùng tên. Chỉ mục này cũng giúp tra cứu ví theo người dùng nhanh.
 @Entity('wallets')
+@Index(['userId', 'name'], { unique: true })
 export class Wallet {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Index()
   @Column({ name: 'user_id', type: 'int' })
   userId: number;
 
