@@ -1,21 +1,61 @@
 :root {
-  --bg: #eef1f5;
+  color-scheme: light;
+  --bg: #f3f6f4;
   --surface: #ffffff;
-  --ink: #18202f;
-  --ink-soft: #5b6475;
-  --line: #d9dee7;
-  --primary: #2b3f8c;
-  --primary-dark: #1b2a66;
-  --income: #14785a;
+  --surface-2: #f7faf8;
+  --ink: #1b2a24;
+  --ink-soft: #5e6f67;
+  --line: #dce4df;
+
+  --primary: #2f7d5b;
+  --primary-hover: #1f5b42;
+  --primary-soft: #e3f1ea;
+  --on-primary: #ffffff;
+
+  --income: #1f7a4d;
   --expense: #b5432f;
   --turmeric: #e3a21a;
   --danger: #b5432f;
+  --danger-soft: #fbf0ed;
+  --danger-line: #e9c2ba;
+  --art: #1d4a38;
+
+  --line-strong: #c3d0c8;
+  --line-hover: #9fb1a7;
+  --shadow-sm: 0 1px 2px rgba(20, 40, 30, 0.06);
 
   --r-sm: 6px;
+  --r-md: 8px;
   --r-lg: 12px;
 
   --font: "Be Vietnam Pro", system-ui, sans-serif;
   --font-num: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1a16;
+  --surface: #16241e;
+  --surface-2: #1b2c25;
+  --ink: #e6efea;
+  --ink-soft: #9db0a6;
+  --line: #26382f;
+
+  --primary: #4fb285;
+  --primary-hover: #6bc49b;
+  --primary-soft: #1f3a2f;
+  --on-primary: #08150f;
+
+  --income: #5ccb96;
+  --expense: #f0866f;
+  --danger: #f0866f;
+  --danger-soft: #3a1e19;
+  --danger-line: #5c2e26;
+  --art: #0a1612;
+
+  --line-strong: #33483d;
+  --line-hover: #4a6556;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 *,
@@ -29,7 +69,9 @@ body,
 #root {
   height: 100%;
 }
-
+html {
+  scrollbar-gutter: stable;
+}
 body {
   margin: 0;
   font-family: var(--font);
@@ -63,4 +105,49 @@ a:hover {
 :focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+
+/* Cụm nút chọn giao diện: Sáng | Tối | Hệ thống (chỉ có icon) */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px; /* trước là var(--r-md) */
+  background: var(--bg);
+}
+.seg button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px; /* trước là var(--r-sm) */
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+.seg button:hover {
+  color: var(--ink);
+}
+.seg button.on {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+/* Tắt hiệu ứng mờ dần mặc định, chỉ để vòng tròn loang quyết định */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
 }

@@ -1,0 +1,73 @@
+.cfx {
+  position: fixed;
+  z-index: 60;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.cfx.expense {
+  --c: var(--expense);
+}
+.cfx.income {
+  --c: var(--income);
+}
+.cfx-chip {
+  position: relative;
+  display: inline-flex;
+  padding: 3px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--c);
+  opacity: 0;
+}
+.cfx-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+.cfx-t {
+  position: relative;
+  display: inline-block;
+}
+
+/* Ô ngày: viền xanh lóe khi số nhập vào */
+.cal-day.land {
+  position: relative;
+  z-index: 2;
+  animation: cfx-land 0.4s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.cal-day.land small {
+  display: inline-block;
+  animation: cfx-bump 0.25s ease-out;
+}
+@keyframes cfx-land {
+  0% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  20% {
+    box-shadow:
+      0 0 0 3px var(--primary),
+      0 0 20px 5px color-mix(in srgb, var(--primary) 55%, transparent);
+    transform: scale(1.07);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    transform: none;
+  }
+}
+@keyframes cfx-bump {
+  40% {
+    transform: scale(1.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg .cal-day.land {
+    animation: cfx-land 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) !important;
+  }
+  .pg .cal-day.land small {
+    animation: cfx-bump 0.25s ease-out !important;
+  }
+}

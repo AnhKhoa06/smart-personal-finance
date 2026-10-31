@@ -1,20 +1,17 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import {
-  LuLock,
-  LuMail,
-  LuWallet,
-  LuTriangleAlert,
-  LuArrowRight,
-} from "react-icons/lu";
+import { LuLock, LuMail, LuTriangleAlert, LuArrowRight } from "react-icons/lu";
 import { useAuth } from "../auth/AuthContext";
 import Field from "../components/Field";
-import LedgerSheet from "../components/LedgerSheet";
 import "./auth.css";
+import ThemeToggle from "../components/ThemeToggle";
+import AuthArt from "../components/AuthArt";
+import Logo from "../components/Logo";
+import GoogleButton from "../components/GoogleButton";
 
 export default function LoginPage() {
-  const { user, login } = useAuth();
+  const { user, login, loginWithGoogle } = useAuth();
   const nav = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -45,14 +42,31 @@ export default function LoginPage() {
     }
   }
 
+  async function onGoogle(credential: string) {
+    setError("");
+    try {
+      await loginWithGoogle(credential);
+      nav("/", { replace: true });
+    } catch (err) {
+      setError(
+        (err as { message?: string }).message ||
+          "Không đăng nhập được bằng Google.",
+      );
+    }
+  }
+
   return (
     <div className="auth">
+      <AuthArt />
       <section className="auth-form-side">
-        <div className="brand">
-          <span className="brand-mark">
-            <LuWallet size={26} />
-          </span>
-          Smart Finance
+        <div className="auth-top">
+          <div className="brand">
+            <span className="brand-mark">
+              <Logo size={40} />
+            </span>
+            Smart Finance
+          </div>
+          <ThemeToggle />
         </div>
 
         <div className="auth-main">
@@ -89,16 +103,16 @@ export default function LoginPage() {
               <LuArrowRight size={16} />
             </button>
           </form>
+          <div className="auth-or">
+            <span>hoặc</span>
+          </div>
+          <GoogleButton onCredential={onGoogle} />
 
           <p className="auth-foot">
             Chưa có tài khoản? <Link to="/register">Đăng ký</Link>
           </p>
         </div>
       </section>
-
-      <aside className="auth-art">
-        <LedgerSheet />
-      </aside>
     </div>
   );
 }

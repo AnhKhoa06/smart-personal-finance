@@ -1,41 +1,52 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import type { ReactElement } from "react";
 import { useAuth } from "./auth/AuthContext";
+import AppLayout from "./layout/AppLayout";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import PlaceholderPage from "./pages/PlaceholderPage";
+import WalletsPage from "./pages/WalletsPage";
+import TransactionsPage from "./pages/TransactionsPage";
+import OverviewPage from "./pages/OverviewPage";
 
 function Protected({ children }: { children: ReactElement }) {
-  const { user, loading } = useAuth();
-  if (loading) return null;
+  const { user } = useAuth();
   return user ? children : <Navigate to="/login" replace />;
-}
-
-function TempHome() {
-  const { user, logout } = useAuth();
-  return (
-    <div style={{ padding: 40 }}>
-      <h1>Xin chào, {user?.fullName}</h1>
-      <p>Đăng nhập thành công. Dashboard sẽ làm ở bước sau.</p>
-      <button onClick={logout}>Đăng xuất</button>
-    </div>
-  );
 }
 
 export default function App() {
   const { loading } = useAuth();
   if (loading) return null;
+
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+
       <Route
-        path="/"
         element={
           <Protected>
-            <TempHome />
+            <AppLayout />
           </Protected>
         }
-      />
+      >
+        <Route index element={<OverviewPage />} />
+        <Route path="wallets" element={<WalletsPage />} />
+        <Route path="transactions" element={<TransactionsPage />} />
+        <Route
+          path="categories"
+          element={<PlaceholderPage title="Danh mục" />}
+        />
+        <Route path="budgets" element={<PlaceholderPage title="Ngân sách" />} />
+        <Route path="goals" element={<PlaceholderPage title="Mục tiêu" />} />
+        <Route
+          path="notifications"
+          element={<PlaceholderPage title="Thông báo" />}
+        />
+        <Route path="admin" element={<PlaceholderPage title="Quản trị" />} />
+        <Route path="settings" element={<PlaceholderPage title="Cài đặt" />} />
+      </Route>
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

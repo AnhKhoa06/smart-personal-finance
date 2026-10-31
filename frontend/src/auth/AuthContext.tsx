@@ -8,6 +8,7 @@ type Ctx = {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
+  loginWithGoogle: (credential: string) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -33,6 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api.logout();
       setUser(null);
     },
+    loginWithGoogle: async (c) => setUser(await api.loginWithGoogle(c)),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

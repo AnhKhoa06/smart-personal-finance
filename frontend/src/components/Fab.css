@@ -1,0 +1,150 @@
+.fab-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  backdrop-filter: blur(2px);
+  animation: fab-fade 0.2s ease;
+}
+@keyframes fab-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.fab {
+  position: fixed;
+  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 41; /* trên lớp mờ, dưới hộp thoại (50) */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.fab-main {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  cursor: pointer;
+  box-shadow:
+    0 6px 16px color-mix(in srgb, var(--primary) 40%, transparent),
+    0 2px 4px rgba(0, 0, 0, 0.15);
+  transition:
+    transform 0.25s cubic-bezier(0.22, 0.8, 0.3, 1),
+    background 0.15s,
+    box-shadow 0.2s;
+}
+.fab-main:hover {
+  background: var(--primary-hover);
+  box-shadow:
+    0 10px 22px color-mix(in srgb, var(--primary) 45%, transparent),
+    0 2px 4px rgba(0, 0, 0, 0.15);
+}
+.fab-main:active {
+  transform: scale(0.94);
+}
+.fab.open .fab-main {
+  transform: rotate(135deg);
+}
+.fab.open .fab-main:active {
+  transform: rotate(135deg) scale(0.94);
+}
+.fab-main svg {
+  transition: transform 0.25s;
+}
+
+/* Hai lựa chọn */
+.fab-menu {
+  display: grid;
+  gap: 12px;
+  justify-items: end;
+  pointer-events: none;
+}
+.fab.open .fab-menu {
+  pointer-events: auto;
+}
+
+.fab-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(14px) scale(0.92);
+  transform-origin: bottom right;
+  transition:
+    opacity 0.18s,
+    transform 0.28s cubic-bezier(0.22, 0.8, 0.3, 1);
+  /* đóng: hai nút biến mất cùng lúc; mở: lần lượt từ dưới lên */
+}
+.fab.open .fab-opt {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc((1 - var(--n)) * 60ms);
+}
+.fab-opt-label {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+.fab-opt-ico {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  transition: transform 0.15s;
+}
+.fab-opt.manual .fab-opt-ico {
+  background: var(--primary);
+}
+.fab-opt.voice .fab-opt-ico {
+  background: var(--turmeric);
+}
+.fab-opt:hover .fab-opt-ico {
+  transform: scale(1.08);
+}
+.fab-opt:active .fab-opt-ico {
+  transform: scale(0.95);
+}
+
+:root[data-theme="dark"] .fab-opt-ico {
+  color: #08150f;
+}
+
+@media (max-width: 560px) {
+  .fab {
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fab-main,
+  .fab-opt,
+  .fab-scrim,
+  .fab-opt-ico {
+    transition: none;
+    animation: none;
+  }
+}

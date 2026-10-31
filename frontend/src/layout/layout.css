@@ -1,0 +1,356 @@
+.app {
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  gap: 12px;
+  min-height: 100dvh;
+  padding: 12px;
+  transition: grid-template-columns 0.2s ease;
+}
+.app.closed {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  position: sticky;
+  top: 12px;
+  height: calc(100dvh - 24px);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.sidebar-in {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px;
+}
+
+.side-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  margin-bottom: 16px;
+  padding: 0 4px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.side-mark {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  filter: drop-shadow(
+    0 3px 6px color-mix(in srgb, var(--primary) 35%, transparent)
+  );
+}
+
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 14px; /* trước là var(--r-md) */
+  color: var(--ink-soft);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.nav-icon {
+  flex: none;
+}
+.nav-item:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+.nav-item.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+.nav-item.active::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--primary);
+}
+.nav-group {
+  margin: 18px 12px 6px;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.side-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 4px 0;
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+}
+.side-avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+.side-user-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.side-user-text strong,
+.side-user-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.side-user-text small {
+  color: var(--ink-soft);
+}
+
+/* Thu gọn: chỉ còn icon */
+.app.closed .side-brand-text,
+.app.closed .nav-label,
+.app.closed .side-user-text {
+  display: none;
+}
+.app.closed .nav-item {
+  justify-content: center;
+  padding: 0;
+  width: 42px;
+  align-self: center;
+  border-radius: 50%;
+}
+.app.closed .nav-item.active::before {
+  display: none;
+}
+.app.closed .nav-group {
+  height: 1px;
+  margin: 10px 8px;
+  padding: 0;
+  overflow: hidden;
+  font-size: 0;
+  background: var(--line);
+}
+.app.closed .side-user {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* ---------- Thanh trên ---------- */
+.app-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.topbar {
+  position: sticky;
+  top: 12px;
+  z-index: 10;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.top-left,
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.top-left h1 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  color: var(--ink);
+  border-color: var(--line-hover);
+  background: var(--surface-2);
+}
+.avatar-wrap {
+  position: relative;
+}
+.avatar {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--primary-soft);
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    border-color 0.15s;
+}
+.avatar:hover {
+  border-color: var(--line-hover);
+  transform: scale(1.06);
+}
+.avatar svg,
+.side-avatar svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.side-avatar {
+  overflow: hidden;
+}
+.avatar img,
+.side-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.menu {
+  position: absolute;
+  right: 0;
+  top: 46px;
+  min-width: 240px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+}
+.menu-head {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.menu-head small {
+  color: var(--ink-soft);
+}
+.menu a,
+.menu button {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.menu a:hover,
+.menu button:hover {
+  background: var(--surface-2);
+  text-decoration: none;
+}
+
+/* ---------- Nội dung ---------- */
+.content {
+  flex: 1;
+  padding: 16px 20px 28px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 24px;
+}
+.card h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+.card p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.scrim {
+  display: none;
+}
+
+/* ---------- Màn hình hẹp: sidebar là ngăn kéo ---------- */
+@media (max-width: 900px) {
+  .app,
+  .app.closed {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px;
+  }
+  .sidebar {
+    position: fixed;
+    left: 8px;
+    top: 8px;
+    height: calc(100dvh - 16px);
+    z-index: 30;
+    width: 256px;
+    transition: transform 0.2s ease;
+  }
+  .app.closed .sidebar {
+    transform: translateX(calc(-100% - 8px));
+    visibility: hidden;
+    transition:
+      transform 0.2s ease,
+      visibility 0s 0.2s;
+  }
+  .topbar {
+    top: 8px;
+    padding: 0 16px;
+    border-radius: 14px;
+  }
+  .content {
+    padding: 12px 8px 20px;
+  }
+}

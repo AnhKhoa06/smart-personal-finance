@@ -4,10 +4,12 @@ export type User = {
   id: string;
   email: string;
   fullName: string;
+  role?: string;
   currency?: string;
   monthlyIncome?: number | null;
   cycleStartDay?: number | null;
   onboardingCompleted?: boolean;
+  avatarUrl?: string | null;
 };
 
 export type WalletType = "cash" | "bank" | "e_wallet";
@@ -71,4 +73,14 @@ export async function fetchMe(): Promise<User | null> {
   } catch {
     return null;
   }
+}
+
+export async function loginWithGoogle(credential: string) {
+  const r = await http<AuthResult>("/auth/google", {
+    method: "POST",
+    body: { credential },
+    skipRefresh: true,
+  });
+  setAccessToken(r.accessToken);
+  return r.user;
 }
