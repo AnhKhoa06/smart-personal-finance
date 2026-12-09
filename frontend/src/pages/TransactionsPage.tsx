@@ -71,13 +71,22 @@ function dayLabel(s: string) {
 export default function TransactionsPage() {
   const toast = useToast();
   const [sp] = useSearchParams();
+  const initialQ = sp.get("q") ?? "";
   const [filters, setFilters] = useState<TxFilters>(() => ({
     ...EMPTY,
     from: sp.get("from") ?? "",
     to: sp.get("to") ?? "",
     categoryId: sp.get("categoryId") ?? "",
+    q: initialQ,
   }));
-  const [qInput, setQInput] = useState("");
+  const [qInput, setQInput] = useState(initialQ);
+  const urlQ = sp.get("q") ?? "";
+  const [prevUrlQ, setPrevUrlQ] = useState(urlQ);
+  if (urlQ !== prevUrlQ) {
+    setPrevUrlQ(urlQ);
+    setQInput(urlQ);
+    setFilters((f) => ({ ...f, q: urlQ, page: 1 }));
+  }
   const [data, setData] = useState<TxList | null>(null);
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);

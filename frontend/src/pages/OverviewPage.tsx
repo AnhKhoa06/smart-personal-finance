@@ -28,7 +28,6 @@ import { dateVN, errMsg, todayISO } from "../utils/format";
 import { useHideBalance } from "../utils/hideBalance";
 import "./pages.css";
 import BalanceMascot from "../components/BalanceMascot";
-import QuickAddFab from "../components/QuickAddFab";
 import { CalFly } from "../components/CalFx";
 import PlanSnapshot from "../components/PlanSnapshot";
 import SavingsTips from "../components/SavingsTips";
@@ -130,9 +129,11 @@ export default function OverviewPage() {
   const [hi, setHi] = useState("");
   const [tick, setTick] = useState(0);
   const [daysTick, setDaysTick] = useState(0);
-  const [hold, setHold] = useState<{ date: string; delta: number } | null>(
-    null,
-  );
+  const [hold, setHold] = useState<{
+    date: string;
+    expense: number;
+    income: number;
+  } | null>(null);
   const [pending, setPending] = useState<(SavedTx & { tick: number }) | null>(
     null,
   );
@@ -339,15 +340,44 @@ export default function OverviewPage() {
 
   const selSpent = byDate.get(sel)?.expense ?? 0;
 
-  function handleSaved(s: SavedTx) {
-    const nt = tick + 1;
-    setTick(nt);
-    const [y, m] = s.date.split("-").map(Number);
-    if (y !== ym.y || m !== ym.m) setYm({ y, m });
-    setSel(s.date);
-    if (s.type === "expense") setHold({ date: s.date, delta: s.amount });
-    setPending({ ...s, tick: nt });
-  }
+  useEffect(() => {
+    const onChanged = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ saved?: SavedTx[] }>).detail;
+      const list = detail?.saved ?? [];
+      if (list.length === 0) {
+        setTick((t) => t + 1);
+        return;
+      }
+      const last = list[list.length - 1];
+      const sameDate = list.filter((x) => x.date === last.date);
+      const expenseSum = sameDate
+        .filter((x) => x.type === "expense")
+        .reduce((s, x) => s + x.amount, 0);
+      const incomeSum = sameDate
+        .filter((x) => x.type === "income")
+        .reduce((s, x) => s + x.amount, 0);
+
+      setTick((nt) => {
+        const nextTick = nt + 1;
+        const [y, m] = last.date.split("-").map(Number);
+        if (y !== ym.y || m !== ym.m) setYm({ y, m });
+        setSel(last.date);
+        setHold({ date: last.date, expense: expenseSum, income: incomeSum });
+        setPending({
+          date: last.date,
+          amount:
+            last.type === "expense"
+              ? expenseSum || last.amount
+              : incomeSum || last.amount,
+          type: last.type,
+          tick: nextTick,
+        });
+        return nextTick;
+      });
+    };
+    window.addEventListener("finance:changed", onChanged);
+    return () => window.removeEventListener("finance:changed", onChanged);
+  }, [ym.y, ym.m]);
 
   // Chờ dữ liệu mới về rồi mới bay, để số trong ô đếm đúng
   useEffect(() => {
@@ -493,12 +523,22 @@ export default function OverviewPage() {
               {Array.from({ length: daysInMonth }, (_, i) => {
                 const day = i + 1;
                 const date = `${monthKey(ym.y, ym.m)}-${pad(day)}`;
-                const real = byDate.get(date)?.expense ?? 0;
+                const row = byDate.get(date);
+                const realExp = row?.expense ?? 0;
+                const realInc = row?.income ?? 0;
                 // Đang chờ chip bay vào thì giữ số cũ
                 const spent =
                   hold && hold.date === date
-                    ? Math.max(0, real - hold.delta)
-                    : real;
+                    ? Math.max(0, realExp - hold.expense)
+                    : realExp;
+                const inc =
+                  hold && hold.date === date
+                    ? Math.max(0, realInc - hold.income)
+                    : realInc;
+                const tipParts = [
+                  inc > 0 ? `Thu +${inc.toLocaleString("vi-VN")} ₫` : "",
+                  spent > 0 ? `Chi ${spent.toLocaleString("vi-VN")} ₫` : "",
+                ].filter(Boolean);
                 return (
                   <button
                     type="button"
@@ -506,17 +546,27 @@ export default function OverviewPage() {
                     ref={(el) => {
                       cells.current[date] = el;
                     }}
-                    className={`cal-day lv${level(spent)}${date === today ? " today" : ""}${date === sel ? " sel" : ""}${date === land ? " land" : ""}`}
+                    className={`cal-day lv${level(spent)}${inc > 0 ? " has-inc" : ""}${date === today ? " today" : ""}${date === sel ? " sel" : ""}${date === land ? " land" : ""}`}
                     onClick={() => setSel(date)}
                     aria-pressed={date === sel}
-                    title={
-                      spent > 0
-                        ? `Chi ${spent.toLocaleString("vi-VN")} ₫`
-                        : "Không chi"
-                    }
+                    title={tipParts.join(" · ") || "Không phát sinh"}
                   >
+                    {inc > 0 && spent > 0 && (
+                      <span
+                        className="cal-inc-badge"
+                        aria-label={`Thu +${short(inc)}`}
+                      >
+                        +{short(inc)}
+                      </span>
+                    )}
                     <b>{day}</b>
-                    <small>{spent > 0 ? short(spent) : ""}</small>
+                    {spent > 0 ? (
+                      <small>{short(spent)}</small>
+                    ) : inc > 0 ? (
+                      <small className="cal-inc">+{short(inc)}</small>
+                    ) : (
+                      <small />
+                    )}
                   </button>
                 );
               })}
@@ -534,6 +584,7 @@ export default function OverviewPage() {
                 {short(levels[0])} – {short(levels[1])}
               </span>
               <span className="cal-key lv3">&gt; {short(levels[1])}</span>
+              <span className="cal-key inc">+ Thu nhập</span>
               <button
                 type="button"
                 className="icon-btn cal-gear"
@@ -700,7 +751,6 @@ export default function OverviewPage() {
         <PlanSnapshot />
         <SavingsTips />
       </div>
-      <QuickAddFab onSaved={handleSaved} />
       {flight && (
         <CalFly
           target={flight.rect}

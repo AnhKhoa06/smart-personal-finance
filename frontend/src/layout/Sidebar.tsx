@@ -11,9 +11,10 @@ import {
   LuWallet,
 } from "react-icons/lu";
 import type { IconType } from "react-icons";
+import { getBudgets } from "../api/finance";
 import { useAuth } from "../auth/AuthContext";
 import Logo from "../components/Logo";
-import Avatar from "../components/Avatar";
+import { money, todayISO } from "../utils/format";
 import "./sidebar-nav.css";
 
 type Item = { to: string; label: string; icon: IconType; end?: boolean };
@@ -68,6 +69,35 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const ghostRef = useRef<HTMLSpanElement>(null);
   const itemRefs = useRef(new Map<string, HTMLAnchorElement>());
   const [ready, setReady] = useState(false);
+  const [budget, setBudget] = useState<{
+    totalBudget: number;
+    totalSpent: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let off = false;
+    const month = todayISO().slice(0, 7);
+    const load = () => {
+      getBudgets(month)
+        .then((res) => {
+          if (!off) {
+            setBudget({
+              totalBudget: res.summary.totalBudget,
+              totalSpent: res.summary.totalSpent,
+            });
+          }
+        })
+        .catch(() => {
+          /* bỏ qua nếu lỗi mạng */
+        });
+    };
+    load();
+    window.addEventListener("finance:changed", load);
+    return () => {
+      off = true;
+      window.removeEventListener("finance:changed", load);
+    };
+  }, []);
 
   // Đặt ô trượt đúng vị trí mục đang chọn. Chưa "ready" thì không có chuyển động,
   // để lần đầu vào trang ô nằm sẵn đúng chỗ chứ không bay từ trên xuống.
@@ -156,18 +186,46 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
           ))}
         </nav>
 
-        <div className="side-user" title={user?.email}>
-          <span className="side-avatar">
-            <Avatar
-              seed={user?.email ?? user?.fullName ?? ""}
-              src={user?.avatarUrl}
-            />
-          </span>
-          <span className="side-user-text">
-            <strong>{user?.fullName}</strong>
-            <small>{user?.email}</small>
-          </span>
-        </div>
+        {(() => {
+          const total = budget?.totalBudget ?? 0;
+          const spent = budget?.totalSpent ?? 0;
+          const pct = total > 0 ? Math.round((spent / total) * 100) : 0;
+          const barPct = Math.min(100, pct);
+          const tone = pct >= 100 ? "over" : pct >= 80 ? "warn" : "ok";
+          return (
+            <Link
+              to="/budgets"
+              className={`side-budget ${tone}`}
+              onClick={onNavigate}
+              title={
+                total > 0
+                  ? `Ngân sách tháng này: ${pct}% (${money(spent)} / ${money(total)})`
+                  : "Chưa đặt ngân sách tháng này"
+              }
+            >
+              <span className="side-budget-ico" aria-hidden="true">
+                <LuPiggyBank size={18} />
+              </span>
+              <span className="side-budget-body">
+                <span className="side-budget-top">
+                  <strong>Ngân sách tháng</strong>
+                  <span>{total > 0 ? `${pct}%` : "Chưa đặt"}</span>
+                </span>
+                <span className="side-budget-track">
+                  <span
+                    className="side-budget-fill"
+                    style={{ width: `${barPct}%` }}
+                  />
+                </span>
+                <small>
+                  {total > 0
+                    ? `${money(spent)} / ${money(total)}`
+                    : "Bấm để thiết lập hạn mức →"}
+                </small>
+              </span>
+            </Link>
+          );
+        })()}
       </div>
     </aside>
   );

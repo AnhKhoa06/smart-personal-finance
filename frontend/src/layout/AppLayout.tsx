@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
+import ChatBotWidget from "../components/ChatBotWidget";
+import QuickAddFab from "../components/QuickAddFab";
 import "./layout.css";
 
 const titles: Record<string, string> = {
@@ -59,6 +61,14 @@ export default function AppLayout() {
         </main>
       </div>
       {open && <div className="scrim" onClick={closeIfNarrow} />}
+      <ChatBotWidget />
+      <QuickAddFab
+        onSaved={(s) =>
+          window.dispatchEvent(
+            new CustomEvent("finance:changed", { detail: { saved: [s] } }),
+          )
+        }
+      />
     </div>
   );
 }

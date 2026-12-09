@@ -14,5 +14,6 @@ import { TransfersService } from './transfers.service';
   ],
   controllers: [TransfersController],
   providers: [TransfersService],
+  exports: [TransfersService],
 })
 export class TransfersModule {}

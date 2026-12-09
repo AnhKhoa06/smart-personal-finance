@@ -942,6 +942,48 @@
   background: color-mix(in srgb, var(--lv) 16%, var(--surface));
   border-color: color-mix(in srgb, var(--lv) 35%, transparent);
 }
+.cal-day {
+  position: relative;
+}
+.cal-day.lv0.has-inc {
+  background: color-mix(in srgb, #0ea5e9 12%, var(--surface));
+  border-color: color-mix(in srgb, #0ea5e9 40%, transparent);
+  border-style: dashed;
+}
+.cal-day.lv0.has-inc b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.cal-day small.cal-inc {
+  color: #0284c7;
+  font-weight: 700;
+}
+:root[data-theme="dark"] .cal-day small.cal-inc {
+  color: #38bdf8;
+}
+.cal-inc-badge {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  padding: 1px 4px;
+  border-radius: 99px;
+  background: color-mix(in srgb, #0ea5e9 18%, var(--surface));
+  color: #0284c7;
+}
+:root[data-theme="dark"] .cal-inc-badge {
+  color: #38bdf8;
+}
+.cal-key.inc {
+  background: color-mix(in srgb, #0ea5e9 14%, transparent);
+  color: #0284c7;
+  border: 1px dashed color-mix(in srgb, #0ea5e9 45%, transparent);
+}
+:root[data-theme="dark"] .cal-key.inc {
+  color: #38bdf8;
+}
 .cal-day.today b {
   color: var(--primary);
   font-weight: 800;

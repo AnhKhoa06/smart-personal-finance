@@ -34,28 +34,29 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0f1a16;
-  --surface: #16241e;
-  --surface-2: #1b2c25;
-  --ink: #e6efea;
-  --ink-soft: #9db0a6;
-  --line: #26382f;
+  --bg: #0c0f13;
+  --surface: #141920;
+  --surface-2: #1b222c;
+  --ink: #f1f5f9;
+  --ink-soft: #94a3b8;
+  --line: #252e3a;
 
-  --primary: #4fb285;
-  --primary-hover: #6bc49b;
-  --primary-soft: #1f3a2f;
-  --on-primary: #08150f;
+  --primary: #2a865f;
+  --primary-hover: #339c6f;
+  --primary-soft: rgba(42, 134, 95, 0.18);
+  --on-primary: #ffffff;
 
-  --income: #5ccb96;
-  --expense: #f0866f;
-  --danger: #f0866f;
-  --danger-soft: #3a1e19;
-  --danger-line: #5c2e26;
-  --art: #0a1612;
+  --income: #34d399;
+  --expense: #f87171;
+  --turmeric: #fbbf24;
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --danger-line: rgba(248, 113, 113, 0.32);
+  --art: #0f241c;
 
-  --line-strong: #33483d;
-  --line-hover: #4a6556;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --line-strong: #323e4d;
+  --line-hover: #475569;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 *,
@@ -126,7 +127,6 @@ a:hover {
   height: 30px;
   border-radius: 999px;
   background: var(--primary-soft);
-  transition: transform 0.28s cubic-bezier(0.3, 0.9, 0.3, 1);
 }
 .seg button {
   position: relative;
@@ -167,8 +167,4 @@ a:hover {
 }
 ::view-transition-new(root) {
   z-index: 2;
-}
-/* Ô trượt của cụm giao diện luôn có chuyển động */
-.seg .seg-thumb {
-  transition: transform 0.28s cubic-bezier(0.3, 1.2, 0.4, 1) !important;
 }

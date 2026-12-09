@@ -17,6 +17,7 @@ import { BudgetsModule } from './budgets/budgets.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ClassifierModule } from './classifier/classifier.module';
 import { InsightsModule } from './insights/insights.module';
+import { ChatbotModule } from './chatbot/chatbot.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { InsightsModule } from './insights/insights.module';
     NotificationsModule,
     ClassifierModule,
     InsightsModule,
+    ChatbotModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

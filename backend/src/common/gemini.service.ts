@@ -58,23 +58,32 @@ export class GeminiService {
       });
     }
     try {
-      const res = await fetch(`${ENDPOINT}/${this.model}:generateContent`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': this.apiKey!,
+      const body = JSON.stringify({
+        systemInstruction: { parts: [{ text: opts.systemPrompt }] },
+        contents: [{ role: 'user', parts }],
+        generationConfig: {
+          temperature: opts.temperature ?? 0.2,
+          responseMimeType: 'application/json',
+          maxOutputTokens: opts.maxOutputTokens ?? 512,
         },
-        signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: opts.systemPrompt }] },
-          contents: [{ role: 'user', parts }],
-          generationConfig: {
-            temperature: opts.temperature ?? 0.2,
-            responseMimeType: 'application/json',
-            maxOutputTokens: opts.maxOutputTokens ?? 512,
-          },
-        }),
       });
+      const callApi = () =>
+        fetch(`${ENDPOINT}/${this.model}:generateContent`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': this.apiKey!,
+          },
+          signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+          body,
+        });
+
+      let res = await callApi();
+      // Thử lại 1 lần nếu server Gemini quá tải tạm thời (HTTP 503)
+      if (res.status === 503) {
+        await new Promise((r) => setTimeout(r, 600));
+        res = await callApi();
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
       const data = (await res.json()) as GeminiResponse;

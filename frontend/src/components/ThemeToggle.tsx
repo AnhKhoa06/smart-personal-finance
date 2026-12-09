@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from "react";
 import type { IconType } from "react-icons";
 import type { KeyboardEvent } from "react";
 import { LuMonitor, LuMoon, LuSun } from "react-icons/lu";
@@ -12,36 +11,20 @@ const options: { value: ThemePref; label: string; icon: IconType }[] = [
   { value: "system", label: "Theo hệ thống", icon: LuMonitor },
 ];
 
-// Mỗi nút rộng 30px, cách nhau 2px: ô nền trượt đúng 32px cho mỗi bước.
+// Mỗi nút rộng 30px, cách nhau 2px: ô nền nhảy đúng 32px cho mỗi bước.
 const STEP = 32;
-// Chờ ô trượt chạy xong phần lớn rồi mới bắt đầu vòng loang màu.
-const SLIDE_MS = 180;
 
 export default function ThemeToggle() {
   const { pref, setPref } = useTheme();
-  // Vị trí ô trượt đổi ngay khi bấm, còn giao diện thật đổi sau một nhịp
-  const [pending, setPending] = useState<ThemePref | null>(null);
-  const timer = useRef<number | undefined>(undefined);
-  const active = pending ?? pref;
+  const active = pref;
   const index = Math.max(
     0,
     options.findIndex((o) => o.value === active),
   );
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
   function choose(value: ThemePref, el: HTMLElement) {
     if (value === active) return;
-    setPending(value);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(
-      () =>
-        themeReveal(el, () => {
-          setPref(value);
-          setPending(null);
-        }),
-      SLIDE_MS,
-    );
+    themeReveal(el, () => setPref(value));
   }
 
   // Nhóm radio đúng chuẩn: Tab chỉ vào nút đang chọn, mũi tên để đổi giữa các nút.

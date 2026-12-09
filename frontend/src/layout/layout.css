@@ -91,7 +91,8 @@
 /* Thu gọn: chỉ còn icon */
 .app.closed .side-brand-text,
 .app.closed .nav-label,
-.app.closed .side-user-text {
+.app.closed .side-user-text,
+.app.closed .side-budget-body {
   display: none;
 }
 .app.closed .nav-item {
@@ -112,10 +113,12 @@
   font-size: 0;
   background: var(--line);
 }
-.app.closed .side-user {
+.app.closed .side-user,
+.app.closed .side-budget {
   justify-content: center;
-  padding-left: 0;
-  padding-right: 0;
+  padding: 10px 0;
+  border-color: transparent;
+  background: transparent;
 }
 
 /* ---------- Thanh trên ---------- */
@@ -143,7 +146,7 @@
 .top-right {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
 }
 .top-left h1 {
   margin: 0;
@@ -402,5 +405,323 @@
   }
   .content {
     padding: 12px 8px 20px;
+  }
+}
+
+/* ---------- Tìm kiếm nhanh & Thông báo trên Topbar ---------- */
+.top-pill-btn {
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.top-pill-btn:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+
+.top-search {
+  position: relative;
+  margin: 0;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.top-search-ico {
+  position: absolute;
+  left: 12px;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+
+.top-search input {
+  width: 230px;
+  height: 38px;
+  padding: 0 14px 0 36px;
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 13px;
+  outline: none;
+  animation: top-search-in 0.16s ease-out;
+}
+
+@keyframes top-search-in {
+  from {
+    width: 38px;
+    opacity: 0.4;
+  }
+  to {
+    width: 230px;
+    opacity: 1;
+  }
+}
+
+.top-search input::placeholder {
+  color: var(--ink-soft);
+}
+
+.notif-wrap {
+  position: relative;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.notif-btn {
+  position: relative;
+}
+
+.notif-badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border: 1.5px solid var(--surface);
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.notif-menu {
+  width: 310px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.notif-head span {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.notif-empty {
+  margin: 0;
+  padding: 18px 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.notif-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  text-decoration: none;
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  transition: background 0.15s;
+}
+
+.notif-item:hover {
+  background: var(--surface-2);
+  text-decoration: none;
+}
+
+.notif-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 5px;
+  flex-shrink: 0;
+  background: var(--turmeric);
+}
+
+.notif-dot.danger {
+  background: var(--danger);
+}
+
+.notif-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.notif-txt strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.notif-txt small {
+  font-size: 12px;
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
+.notif-all {
+  display: block;
+  padding: 10px 14px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: none;
+  background: var(--surface-2);
+}
+
+.notif-all:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Mini-widget Ngân sách đáy Sidebar ---------- */
+.side-budget {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.side-budget:hover {
+  border-color: var(--primary);
+  background: var(--surface);
+  text-decoration: none;
+}
+
+.side-budget-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.side-budget.warn .side-budget-ico {
+  background: color-mix(in srgb, var(--turmeric) 18%, transparent);
+  color: var(--turmeric);
+}
+
+.side-budget.over .side-budget-ico {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.side-budget-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.side-budget-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.side-budget-top strong {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side-budget-top span {
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.side-budget.warn .side-budget-top span {
+  color: var(--turmeric);
+}
+
+.side-budget.over .side-budget-top span {
+  color: var(--danger);
+}
+
+.side-budget-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.side-budget-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+  transition: width 0.3s ease;
+}
+
+.side-budget.warn .side-budget-fill {
+  background: var(--turmeric);
+}
+
+.side-budget.over .side-budget-fill {
+  background: var(--danger);
+}
+
+.side-budget-body small {
+  font-size: 11px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 720px) {
+  .top-search {
+    display: none;
   }
 }
