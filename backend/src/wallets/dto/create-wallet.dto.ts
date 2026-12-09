@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsNumber,
   IsOptional,
@@ -33,4 +34,20 @@ export class CreateWalletDto {
   @Min(0, { message: 'Số dư không được âm' })
   @Max(MAX_MONEY, { message: 'Số dư vượt quá giới hạn cho phép' })
   balance?: number;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString({ message: 'Mã ngân hàng phải là chuỗi ký tự' })
+  @Length(0, 20, { message: 'Mã ngân hàng tối đa 20 ký tự' })
+  bankCode?: string | null;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString({ message: 'Số tài khoản phải là chuỗi ký tự' })
+  @Length(0, 40, { message: 'Số tài khoản tối đa 40 ký tự' })
+  bankAccountNumber?: string | null;
+
+  @IsOptional()
+  @IsBoolean({ message: 'Trạng thái tự động đồng bộ phải là boolean' })
+  autoSyncEnabled?: boolean;
 }

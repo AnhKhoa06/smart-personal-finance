@@ -9,16 +9,18 @@ import {
   LuSearch,
   LuSettings,
 } from "react-icons/lu";
-import { getNotifications } from "../api/finance";
+import { getNotifications, markBankSyncSeen } from "../api/finance";
 import type { AppNotification } from "../api/finance";
 import { useAuth } from "../auth/AuthContext";
 import ThemeToggle from "../components/ThemeToggle";
 import Avatar from "../components/Avatar";
+import { useToast } from "../components/toastContext";
 
 type Props = { title: string; open: boolean; onToggle: () => void };
 
 export default function Topbar({ title, open, onToggle }: Props) {
   const { user, logout } = useAuth();
+  const toast = useToast();
   const nav = useNavigate();
   const [menu, setMenu] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -30,24 +32,46 @@ export default function Topbar({ title, open, onToggle }: Props) {
   const searchWrapRef = useRef<HTMLFormElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
+  const seenIdsRef = useRef<Set<string>>(new Set());
+
   useEffect(() => {
     let off = false;
     const load = () => {
       getNotifications()
         .then((list) => {
-          if (!off) setNotifs(list);
+          if (off) return;
+          setNotifs(list);
+          const unseenBank = list.filter(
+            (n) =>
+              n.type === "bank_sync" &&
+              n.unseen &&
+              !seenIdsRef.current.has(n.id),
+          );
+          if (unseenBank.length > 0) {
+            for (const item of unseenBank) {
+              seenIdsRef.current.add(item.id);
+              toast.info(`${item.title} (${item.message})`);
+            }
+            void markBankSyncSeen().catch(() => undefined);
+            window.dispatchEvent(new Event("finance:changed"));
+          }
         })
         .catch(() => {
           /* bỏ qua nếu lỗi mạng tạm thời */
         });
     };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") load();
+    };
     load();
     window.addEventListener("finance:changed", load);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       off = true;
       window.removeEventListener("finance:changed", load);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     const onShortcut = (e: KeyboardEvent) => {

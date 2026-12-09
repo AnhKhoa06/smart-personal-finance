@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   LuBellRing,
   LuCircleCheck,
+  LuLandmark,
   LuRefreshCw,
   LuSparkles,
   LuTrendingUp,
@@ -24,9 +25,14 @@ export default function NotificationsPage() {
   const [aiBusy, setAiBusy] = useState(false);
 
   useEffect(() => {
-    getNotifications()
-      .then(setItems)
-      .catch((e) => setError(errMsg(e)));
+    const load = () => {
+      getNotifications()
+        .then(setItems)
+        .catch((e) => setError(errMsg(e)));
+    };
+    load();
+    window.addEventListener("finance:changed", load);
+    return () => window.removeEventListener("finance:changed", load);
   }, []);
 
   const hasAnomalies = Boolean(
@@ -109,16 +115,19 @@ export default function NotificationsPage() {
         ) : (
           <div className="nt-list">
             {items.map((n) => {
-              const Icon = n.type.startsWith("anomaly")
-                ? LuTrendingUp
-                : n.severity === "danger"
-                  ? LuTriangleAlert
-                  : LuBellRing;
+              const Icon =
+                n.type === "bank_sync"
+                  ? LuLandmark
+                  : n.type.startsWith("anomaly")
+                    ? LuTrendingUp
+                    : n.severity === "danger"
+                      ? LuTriangleAlert
+                      : LuBellRing;
               const info = aiById.get(n.id);
               return (
                 <div
                   key={n.id}
-                  className={`nt ${n.severity === "danger" ? "st-over" : "st-warning"}`}
+                  className={`nt ${n.severity === "danger" ? "st-over" : n.severity === "info" ? "st-info" : "st-warning"}`}
                 >
                   <span className="nt-ico" aria-hidden="true">
                     <Icon size={20} />

@@ -18,6 +18,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { ClassifierModule } from './classifier/classifier.module';
 import { InsightsModule } from './insights/insights.module';
 import { ChatbotModule } from './chatbot/chatbot.module';
+import { WebhooksModule } from './webhooks/webhooks.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { ChatbotModule } from './chatbot/chatbot.module';
     ClassifierModule,
     InsightsModule,
     ChatbotModule,
+    WebhooksModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

@@ -107,6 +107,12 @@ export default function TransactionsPage() {
       .catch((e) => setError(errMsg(e)));
   }, []);
 
+  useEffect(() => {
+    const onChanged = () => setTick((t) => t + 1);
+    window.addEventListener("finance:changed", onChanged);
+    return () => window.removeEventListener("finance:changed", onChanged);
+  }, []);
+
   // Tổng số dư: tải lại mỗi khi có thay đổi (tick)
   useEffect(() => {
     let off = false;

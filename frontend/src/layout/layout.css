@@ -573,6 +573,10 @@
   background: var(--danger);
 }
 
+.notif-dot.info {
+  background: var(--primary, #2563eb);
+}
+
 .notif-txt {
   display: flex;
   flex-direction: column;

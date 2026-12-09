@@ -11,7 +11,7 @@ import {
   LuWallet,
 } from "react-icons/lu";
 import type { IconType } from "react-icons";
-import { getBudgets } from "../api/finance";
+import { getBudgets, getNotifications } from "../api/finance";
 import { useAuth } from "../auth/AuthContext";
 import Logo from "../components/Logo";
 import { money, todayISO } from "../utils/format";
@@ -73,6 +73,7 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
     totalBudget: number;
     totalSpent: number;
   } | null>(null);
+  const [notifCount, setNotifCount] = useState(0);
 
   useEffect(() => {
     let off = false;
@@ -90,12 +91,24 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
         .catch(() => {
           /* bỏ qua nếu lỗi mạng */
         });
+      getNotifications()
+        .then((list) => {
+          if (!off) setNotifCount(list.length);
+        })
+        .catch(() => {
+          /* bỏ qua nếu lỗi mạng */
+        });
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") load();
     };
     load();
     window.addEventListener("finance:changed", load);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       off = true;
       window.removeEventListener("finance:changed", load);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 
@@ -180,6 +193,11 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
                 >
                   <it.icon size={20} className="sb-icon" />
                   <span className="sb-label">{it.label}</span>
+                  {it.to === "/notifications" && notifCount > 0 && (
+                    <span className="sb-badge">
+                      {notifCount > 9 ? "9+" : notifCount}
+                    </span>
+                  )}
                 </Link>
               ))}
             </div>

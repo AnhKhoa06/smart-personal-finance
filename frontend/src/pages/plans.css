@@ -16,7 +16,8 @@
 /* Màu theo trạng thái: mọi thành phần con đọc --pl-color */
 .pl-page .st-active,
 .pl-page .st-completed,
-.pl-page .st-ok {
+.pl-page .st-ok,
+.pl-page .st-info {
   --pl-color: var(--pl-brand);
 }
 .pl-page .st-warning {

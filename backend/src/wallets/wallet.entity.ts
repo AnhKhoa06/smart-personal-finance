@@ -33,6 +33,23 @@ export class Wallet {
   @Column({ type: 'varchar', length: 20 })
   type: WalletType;
 
+  /** Mã ngân hàng (VD: MB, BIDV) và số tài khoản liên kết cho ví ngân hàng. */
+  @Column({ name: 'bank_code', type: 'varchar', length: 20, nullable: true })
+  bankCode: string | null;
+
+  @Index()
+  @Column({
+    name: 'bank_account_number',
+    type: 'varchar',
+    length: 40,
+    nullable: true,
+  })
+  bankAccountNumber: string | null;
+
+  /** Bật/tắt tự động ghi nhận giao dịch chi tiêu & thông báo khi nhận webhook ngân hàng. */
+  @Column({ name: 'auto_sync_enabled', type: 'boolean', default: false })
+  autoSyncEnabled: boolean;
+
   /** Số dư hiện tại. Khi tạo ví, đây chính là số dư ban đầu người dùng nhập. */
   @Column({
     type: 'decimal',

@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { ensureAccessToken, getAccessToken } from "../api/http";
+import type { SavedTx } from "../api/finance";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import ChatBotWidget from "../components/ChatBotWidget";
@@ -50,6 +52,58 @@ export default function AppLayout() {
   const closeIfNarrow = () => {
     if (isNarrow()) setOpen(false);
   };
+
+  // Kết nối SSE để nhận giao dịch ngân hàng realtime ngay khi GPMPay bắn webhook
+  useEffect(() => {
+    let closed = false;
+    let es: EventSource | null = null;
+    let retryTimer: number | null = null;
+
+    const connect = async (forceRefresh = false) => {
+      if (closed) return;
+      const token = forceRefresh
+        ? await ensureAccessToken()
+        : (getAccessToken() ?? (await ensureAccessToken()));
+      if (closed || !token) return;
+
+      es?.close();
+      es = new EventSource(
+        `/api/notifications/stream?token=${encodeURIComponent(token)}`,
+      );
+      es.addEventListener("bank_sync", (ev) => {
+        try {
+          const data = JSON.parse((ev as MessageEvent).data) as {
+            saved?: SavedTx;
+          };
+          if (data?.saved) {
+            window.dispatchEvent(
+              new CustomEvent("finance:changed", {
+                detail: { saved: [data.saved] },
+              }),
+            );
+          }
+        } catch {
+          /* bỏ qua payload lỗi */
+        }
+      });
+      es.onerror = () => {
+        es?.close();
+        es = null;
+        if (closed || retryTimer !== null) return;
+        retryTimer = window.setTimeout(() => {
+          retryTimer = null;
+          void connect(true);
+        }, 5000);
+      };
+    };
+
+    void connect();
+    return () => {
+      closed = true;
+      es?.close();
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+    };
+  }, []);
 
   return (
     <div className={`app ${open ? "" : "closed"}`}>

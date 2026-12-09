@@ -4,6 +4,14 @@ export const setAccessToken = (t: string | null) => {
   accessToken = t;
 };
 
+export const getAccessToken = () => accessToken;
+
+export async function ensureAccessToken(): Promise<string | null> {
+  if (accessToken) return accessToken;
+  const res = await tryRefresh();
+  return res === "ok" ? accessToken : null;
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {

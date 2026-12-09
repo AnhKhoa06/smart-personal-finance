@@ -1,0 +1,277 @@
+import crypto from 'node:crypto';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { InjectRepository } from '@nestjs/typeorm';
+import { DataSource, IsNull, Repository } from 'typeorm';
+import { Category } from '../categories/category.entity';
+import { ClassifierService } from '../classifier/classifier.service';
+import { isUniqueViolation } from '../common/db-errors';
+import { isRealDate, todayVN, toCents } from '../common/money';
+import { BankSyncEventsService } from '../notifications/bank-sync-events.service';
+import { Transaction } from '../transactions/transaction.entity';
+import { Wallet } from '../wallets/wallet.entity';
+import { WalletsService } from '../wallets/wallets.service';
+
+export type GpmPayWebhookPayload = {
+  id?: string;
+  gateway?: string;
+  transactionDate?: string;
+  accountNumber?: string;
+  subAccount?: string | null;
+  content?: string;
+  description?: string;
+  transferType?: 'in' | 'out' | string;
+  transferAmount?: number;
+  accumulated?: number | null;
+  referenceCode?: string;
+  counterAccount?: string | null;
+  counterName?: string | null;
+  counterBankBin?: string | null;
+  source?: 'REAL' | 'SIMULATED' | string;
+  test?: boolean;
+};
+
+function toVNDate(iso?: string): string {
+  if (!iso) return todayVN();
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return todayVN();
+  const formatted = parsed.toLocaleDateString('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+  });
+  return isRealDate(formatted) ? formatted : todayVN();
+}
+
+function safeEqualText(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+@Injectable()
+export class WebhooksService {
+  private readonly logger = new Logger(WebhooksService.name);
+  private readonly gpmSecret?: string;
+
+  constructor(
+    config: ConfigService,
+    @InjectRepository(Wallet)
+    private readonly walletsRepo: Repository<Wallet>,
+    @InjectRepository(Transaction)
+    private readonly txRepo: Repository<Transaction>,
+    @InjectRepository(Category)
+    private readonly categoriesRepo: Repository<Category>,
+    private readonly wallets: WalletsService,
+    private readonly classifier: ClassifierService,
+    private readonly dataSource: DataSource,
+    private readonly events: BankSyncEventsService,
+  ) {
+    this.gpmSecret = config.get<string>('GPMPAY_WEBHOOK_SECRET')?.trim() || undefined;
+  }
+
+  /**
+   * Xác thực chữ ký HMAC-SHA256 (X-GPMPay-Signature: t=...,v1=...)
+   * hoặc API KEY (Authorization: <secret>) theo tài liệu GPMPay.
+   */
+  verifyGpmPayRequest(
+    rawBody: string,
+    signatureHeader?: string,
+    authHeader?: string,
+  ) {
+    if (!this.gpmSecret) {
+      throw new ServiceUnavailableException(
+        'GPMPAY_WEBHOOK_SECRET chưa được cấu hình trên server',
+      );
+    }
+
+    if (signatureHeader) {
+      const parts = Object.fromEntries(
+        signatureHeader
+          .split(',')
+          .map((part) => part.trim().split('='))
+          .filter((pair): pair is [string, string] => pair.length === 2),
+      );
+      const t = Number(parts.t);
+      const v1 = parts.v1 ?? '';
+      if (!Number.isFinite(t) || !v1) {
+        throw new UnauthorizedException('Header X-GPMPay-Signature không hợp lệ');
+      }
+      if (Math.abs(Date.now() / 1000 - t) > 300) {
+        throw new UnauthorizedException('Chữ ký webhook đã quá hạn');
+      }
+      const expected = crypto
+        .createHmac('sha256', this.gpmSecret)
+        .update(`${t}.${rawBody}`)
+        .digest('hex');
+
+      const expectedBuf = Buffer.from(expected, 'hex');
+      const actualBuf = Buffer.from(v1, 'hex');
+      if (
+        expectedBuf.length === 0 ||
+        expectedBuf.length !== actualBuf.length ||
+        !crypto.timingSafeEqual(expectedBuf, actualBuf)
+      ) {
+        throw new UnauthorizedException('Chữ ký HMAC webhook không khớp');
+      }
+      return;
+    }
+
+    if (authHeader && safeEqualText(authHeader.trim(), this.gpmSecret)) {
+      return;
+    }
+
+    throw new UnauthorizedException('Thiếu hoặc sai thông tin xác thực webhook');
+  }
+
+  private async pickExpenseCategoryId(
+    userId: number,
+    description: string,
+  ): Promise<{ categoryId: number; isAuto: boolean } | null> {
+    const suggestion = await this.classifier
+      .suggest(userId, description, 'expense')
+      .catch(() => ({ categoryId: null, source: null }));
+    if (suggestion.categoryId !== null) {
+      return { categoryId: suggestion.categoryId, isAuto: true };
+    }
+
+    const visible = await this.categoriesRepo.find({
+      where: [
+        { userId: IsNull(), type: 'expense' },
+        { userId, type: 'expense' },
+      ],
+      order: { id: 'ASC' },
+    });
+    if (visible.length === 0) return null;
+
+    const fallback =
+      visible.find((c) => c.name === 'Khác') ??
+      visible.find((c) => c.name === 'Hóa đơn') ??
+      visible[0];
+    return { categoryId: fallback.id, isAuto: false };
+  }
+
+  async handleGpmPay(payload: GpmPayWebhookPayload) {
+    if (payload.test === true) {
+      return { ok: true, test: true };
+    }
+
+    // Chỉ tự động ghi nhận giao dịch tiền ra (chi tiêu) từ ví ngân hàng.
+    if (payload.transferType !== 'out') {
+      return { ok: true, ignored: 'not_outgoing' };
+    }
+
+    const amount = Math.round(Number(payload.transferAmount));
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return { ok: true, ignored: 'invalid_amount' };
+    }
+
+    const accountNumber = payload.accountNumber?.trim().replace(/\s+/g, '');
+    if (!accountNumber) {
+      return { ok: true, ignored: 'missing_account_number' };
+    }
+    const gateway = payload.gateway?.trim().toUpperCase() ?? '';
+
+    const candidates = await this.walletsRepo.find({
+      where: {
+        type: 'bank',
+        bankAccountNumber: accountNumber,
+      },
+    });
+
+    const activeWallets = candidates.filter((w) => {
+      if (!w.autoSyncEnabled) return false;
+      if (!w.bankCode || !gateway) return true;
+      return w.bankCode.trim().toUpperCase() === gateway;
+    });
+
+    if (activeWallets.length === 0) {
+      return { ok: true, ignored: 'no_active_wallet' };
+    }
+
+    const rawExternalId = payload.id?.trim() || payload.referenceCode?.trim();
+    if (!rawExternalId) {
+      return { ok: true, ignored: 'missing_external_id' };
+    }
+
+    const rawDesc = (payload.content ?? payload.description ?? '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const description = (rawDesc || `Chi tiêu ${gateway || 'ngân hàng'}`).slice(
+      0,
+      255,
+    );
+    const transactionDate = toVNDate(payload.transactionDate);
+
+    let createdCount = 0;
+    let duplicateCount = 0;
+
+    for (const wallet of activeWallets) {
+      const externalId = `gpmpay:${wallet.id}:${rawExternalId}`;
+      const existed = await this.txRepo.findOne({
+        where: { externalId },
+        select: { id: true },
+      });
+      if (existed) {
+        duplicateCount += 1;
+        continue;
+      }
+
+      const cat = await this.pickExpenseCategoryId(wallet.userId, description);
+      if (!cat) {
+        this.logger.warn(
+          `User ${wallet.userId} chưa có danh mục chi tiêu để lưu giao dịch tự động`,
+        );
+        continue;
+      }
+
+      try {
+        await this.dataSource.transaction(async (m) => {
+          await this.wallets.adjustBalance(
+            m,
+            wallet.userId,
+            wallet.id,
+            -toCents(amount),
+          );
+          await m.save(
+            m.create(Transaction, {
+              userId: wallet.userId,
+              walletId: wallet.id,
+              categoryId: cat.categoryId,
+              type: 'expense',
+              amount,
+              description,
+              transactionDate,
+              isAutoCategorized: cat.isAuto,
+              externalId,
+              source: 'gpmpay',
+              bankSyncSeen: false,
+            }),
+          );
+        });
+        this.events.emit(wallet.userId, {
+          date: transactionDate,
+          amount,
+          type: 'expense',
+        });
+        createdCount += 1;
+      } catch (err) {
+        if (isUniqueViolation(err)) {
+          duplicateCount += 1;
+          continue;
+        }
+        throw err;
+      }
+    }
+
+    return {
+      ok: true,
+      created: createdCount,
+      duplicate: duplicateCount,
+    };
+  }
+}

@@ -8,6 +8,9 @@ export type Wallet = {
   name: string;
   type: WalletType;
   balance: number;
+  bankCode?: string | null;
+  bankAccountNumber?: string | null;
+  autoSyncEnabled?: boolean;
   createdAt: string;
 };
 
@@ -87,11 +90,20 @@ export const createWallet = (body: {
   name: string;
   type: WalletType;
   balance?: number;
+  bankCode?: string | null;
+  bankAccountNumber?: string | null;
+  autoSyncEnabled?: boolean;
 }) => http<Wallet>("/wallets", { method: "POST", body });
 
 export const updateWallet = (
   id: number,
-  body: { name?: string; type?: WalletType },
+  body: {
+    name?: string;
+    type?: WalletType;
+    bankCode?: string | null;
+    bankAccountNumber?: string | null;
+    autoSyncEnabled?: boolean;
+  },
 ) => http<Wallet>(`/wallets/${id}`, { method: "PATCH", body });
 
 export const deleteWallet = (id: number) =>
@@ -235,14 +247,19 @@ export type AppNotification = {
     | "goal_due"
     | "anomaly_tx"
     | "anomaly_month"
-    | "anomaly_freq";
-  severity: "danger" | "warning";
+    | "anomaly_freq"
+    | "bank_sync";
+  severity: "danger" | "warning" | "info";
   title: string;
   message: string;
   link: string;
+  unseen?: boolean;
 };
 
 export const getNotifications = () => http<AppNotification[]>("/notifications");
+
+export const markBankSyncSeen = () =>
+  http<{ ok: boolean }>("/notifications/bank-sync-seen", { method: "POST" });
 
 export type CategoryUsage = { categoryId: number; count: number };
 

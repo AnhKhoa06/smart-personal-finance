@@ -41,6 +41,17 @@ const TYPE_ICON: Record<WalletType, IconType> = {
   e_wallet: LuSmartphone,
 };
 
+const BANK_CODES = [
+  { value: "", label: "-- Chọn ngân hàng --" },
+  { value: "MB", label: "MB Bank (MB)" },
+  { value: "BIDV", label: "BIDV" },
+  { value: "VCB", label: "Vietcombank (VCB)" },
+  { value: "TCB", label: "Techcombank (TCB)" },
+  { value: "ACB", label: "ACB" },
+  { value: "TPB", label: "TPBank (TPB)" },
+  { value: "OCB", label: "OCB" },
+];
+
 function WalletModal({
   wallet,
   onClose,
@@ -53,16 +64,42 @@ function WalletModal({
   const [name, setName] = useState(wallet?.name ?? "");
   const [type, setType] = useState<WalletType>(wallet?.type ?? "cash");
   const [balance, setBalance] = useState("");
+  const [bankCode, setBankCode] = useState(wallet?.bankCode ?? "");
+  const [bankAccountNumber, setBankAccountNumber] = useState(
+    wallet?.bankAccountNumber ?? "",
+  );
+  const [autoSyncEnabled, setAutoSyncEnabled] = useState(
+    Boolean(wallet?.autoSyncEnabled),
+  );
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) return setError("Nhập tên ví");
+    const acc = bankAccountNumber.trim().replace(/\s+/g, "");
+    const bankFields =
+      type === "bank"
+        ? {
+            bankCode: bankCode || null,
+            bankAccountNumber: acc || null,
+            autoSyncEnabled: Boolean(autoSyncEnabled && acc),
+          }
+        : {
+            bankCode: null,
+            bankAccountNumber: null,
+            autoSyncEnabled: false,
+          };
     setSaving(true);
     try {
-      if (wallet) await updateWallet(wallet.id, { name, type });
-      else await createWallet({ name, type, balance: Number(balance) || 0 });
+      if (wallet) await updateWallet(wallet.id, { name, type, ...bankFields });
+      else
+        await createWallet({
+          name,
+          type,
+          balance: Number(balance) || 0,
+          ...bankFields,
+        });
       onSaved();
     } catch (err) {
       setError(errMsg(err));
@@ -102,6 +139,45 @@ function WalletModal({
             ))}
           </select>
         </label>
+        {type === "bank" && (
+          <>
+            <label className="pg-label">
+              Ngân hàng liên kết (GPMPay)
+              <select
+                className="pg-select"
+                value={bankCode}
+                onChange={(e) => setBankCode(e.target.value)}
+              >
+                {BANK_CODES.map((b) => (
+                  <option key={b.value} value={b.value}>
+                    {b.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="pg-label">
+              Số tài khoản ngân hàng
+              <input
+                className="pg-input"
+                maxLength={40}
+                placeholder="VD: 9368624062005"
+                value={bankAccountNumber}
+                onChange={(e) => setBankAccountNumber(e.target.value)}
+              />
+            </label>
+            <label className="wc-sync-check">
+              <input
+                type="checkbox"
+                checked={autoSyncEnabled}
+                disabled={!bankAccountNumber.trim()}
+                onChange={(e) => setAutoSyncEnabled(e.target.checked)}
+              />
+              <span>
+                Tự động ghi nhận chi tiêu &amp; thông báo khi chuyển tiền ra
+              </span>
+            </label>
+          </>
+        )}
         {!wallet && (
           <label className="pg-label">
             Số dư ban đầu (₫)
@@ -145,6 +221,9 @@ export default function WalletsPage() {
 
   useEffect(() => {
     void load();
+    const onChanged = () => void load();
+    window.addEventListener("finance:changed", onChanged);
+    return () => window.removeEventListener("finance:changed", onChanged);
   }, [load]);
 
   async function remove(w: Wallet) {
@@ -152,6 +231,25 @@ export default function WalletsPage() {
     try {
       await deleteWallet(w.id);
       toast.success(`Đã xóa ví "${w.name}"`);
+      await load();
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  }
+
+  async function toggleAutoSync(w: Wallet) {
+    if (!w.bankAccountNumber) {
+      setEditing(w);
+      return;
+    }
+    const next = !w.autoSyncEnabled;
+    try {
+      await updateWallet(w.id, { autoSyncEnabled: next });
+      toast.success(
+        next
+          ? `Đã bật tự động ghi nhận cho "${w.name}"`
+          : `Đã tắt tự động ghi nhận cho "${w.name}"`,
+      );
       await load();
     } catch (e) {
       toast.error(errMsg(e));
@@ -265,6 +363,31 @@ export default function WalletsPage() {
                           animate
                         />
                       </div>
+                      {w.type === "bank" && (
+                        <div className="wc-sync-row">
+                          <span className="wc-sync-meta">
+                            {w.bankAccountNumber
+                              ? `${w.bankCode ? `${w.bankCode} · ` : ""}${w.bankAccountNumber}`
+                              : "Chưa gắn STK"}
+                          </span>
+                          <button
+                            type="button"
+                            className={`wc-sync-pill${w.autoSyncEnabled ? " on" : ""}`}
+                            onClick={() => void toggleAutoSync(w)}
+                            title={
+                              w.bankAccountNumber
+                                ? "Bật/tắt tự động thêm giao dịch & thông báo từ ngân hàng"
+                                : "Bấm để gắn số tài khoản ngân hàng"
+                            }
+                          >
+                            {w.bankAccountNumber
+                              ? w.autoSyncEnabled
+                                ? "Tự động: BẬT"
+                                : "Tự động: TẮT"
+                              : "Gắn STK"}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </article>
                 );

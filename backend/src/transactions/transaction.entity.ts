@@ -69,6 +69,19 @@ export class Transaction {
   @Column({ name: 'is_auto_categorized', type: 'boolean', default: false })
   isAutoCategorized: boolean;
 
+  /** ID giao dịch từ nguồn ngoài (VD: UUID của GPMPay) để chống ghi trùng khi retry webhook. */
+  @Index({ unique: true })
+  @Column({ name: 'external_id', type: 'varchar', length: 120, nullable: true })
+  externalId: string | null;
+
+  /** Nguồn tạo giao dịch tự động (VD: 'gpmpay'). */
+  @Column({ type: 'varchar', length: 30, nullable: true })
+  source: string | null;
+
+  /** Đã hiện thông báo bật lên cho người dùng xem khi mở app hay chưa. */
+  @Column({ name: 'bank_sync_seen', type: 'boolean', default: true })
+  bankSyncSeen: boolean;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 }

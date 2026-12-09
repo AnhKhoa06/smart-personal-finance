@@ -86,8 +86,38 @@ export class WalletsService {
     return wallet;
   }
 
+  private normalizeBankFields(
+    type: WalletType,
+    bankCode?: string | null,
+    bankAccountNumber?: string | null,
+    autoSyncEnabled?: boolean,
+  ) {
+    if (type !== 'bank') {
+      return {
+        bankCode: null,
+        bankAccountNumber: null,
+        autoSyncEnabled: false,
+      };
+    }
+    const code = bankCode?.trim() ? bankCode.trim().toUpperCase() : null;
+    const acc = bankAccountNumber?.trim()
+      ? bankAccountNumber.trim().replace(/\s+/g, '')
+      : null;
+    return {
+      bankCode: code,
+      bankAccountNumber: acc,
+      autoSyncEnabled: Boolean(autoSyncEnabled && acc),
+    };
+  }
+
   async create(userId: number, dto: CreateWalletDto) {
     await this.assertNameFree(userId, dto.name);
+    const bank = this.normalizeBankFields(
+      dto.type,
+      dto.bankCode,
+      dto.bankAccountNumber,
+      dto.autoSyncEnabled,
+    );
     try {
       return await this.repo.save(
         this.repo.create({
@@ -95,6 +125,7 @@ export class WalletsService {
           name: dto.name,
           type: dto.type,
           balance: dto.balance ?? 0,
+          ...bank,
         }),
       );
     } catch (error) {
@@ -114,6 +145,20 @@ export class WalletsService {
     }
     if (dto.name !== undefined) wallet.name = dto.name;
     if (dto.type !== undefined) wallet.type = dto.type;
+
+    const bank = this.normalizeBankFields(
+      wallet.type,
+      dto.bankCode !== undefined ? dto.bankCode : wallet.bankCode,
+      dto.bankAccountNumber !== undefined
+        ? dto.bankAccountNumber
+        : wallet.bankAccountNumber,
+      dto.autoSyncEnabled !== undefined
+        ? dto.autoSyncEnabled
+        : wallet.autoSyncEnabled,
+    );
+    wallet.bankCode = bank.bankCode;
+    wallet.bankAccountNumber = bank.bankAccountNumber;
+    wallet.autoSyncEnabled = bank.autoSyncEnabled;
 
     try {
       return await this.repo.save(wallet);
