@@ -3,12 +3,17 @@ import {
   Controller,
   Get,
   NotFoundException,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { CurrentUser, type AuthUser } from '../common/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  type AuthUser,
+} from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { SetupDto } from './dto/setup.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { toProfile, UsersService } from './users.service';
 
 @Controller('users')
@@ -21,6 +26,11 @@ export class UsersController {
     const user = await this.users.findById(auth.id);
     if (!user) throw new NotFoundException('Không tìm thấy người dùng');
     return toProfile(user);
+  }
+
+  @Patch('me')
+  async updateMe(@CurrentUser() auth: AuthUser, @Body() dto: UpdateProfileDto) {
+    return toProfile(await this.users.updateProfile(auth.id, dto));
   }
 
   @Post('me/onboarding')

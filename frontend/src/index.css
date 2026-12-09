@@ -109,34 +109,51 @@ a:hover {
 
 /* Cụm nút chọn giao diện: Sáng | Tối | Hệ thống (chỉ có icon) */
 .seg {
+  position: relative;
   display: inline-flex;
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 999px; /* trước là var(--r-md) */
+  border-radius: 999px;
   background: var(--bg);
 }
+/* Ô nền xanh nhạt trượt giữa các nút */
+.seg-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  transition: transform 0.28s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
 .seg button {
+  position: relative;
+  z-index: 1;
   width: 30px;
   height: 30px;
   display: grid;
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 999px; /* trước là var(--r-sm) */
+  border-radius: 999px;
   background: transparent;
   color: var(--ink-soft);
   cursor: pointer;
-  transition:
-    color 0.15s,
-    background-color 0.15s;
+  transition: color 0.2s;
 }
 .seg button:hover {
   color: var(--ink);
 }
 .seg button.on {
-  background: var(--primary-soft);
   color: var(--primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg-thumb {
+    transition: none;
+  }
 }
 
 /* Tắt hiệu ứng mờ dần mặc định, chỉ để vòng tròn loang quyết định */
@@ -150,4 +167,8 @@ a:hover {
 }
 ::view-transition-new(root) {
   z-index: 2;
+}
+/* Ô trượt của cụm giao diện luôn có chuyển động */
+.seg .seg-thumb {
+  transition: transform 0.28s cubic-bezier(0.3, 1.2, 0.4, 1) !important;
 }

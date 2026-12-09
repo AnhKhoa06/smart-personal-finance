@@ -8,6 +8,7 @@ import { DataSource, Repository } from 'typeorm';
 import { Category, type CategoryType } from '../categories/category.entity';
 import { isRealDate, todayVN, toCents } from '../common/money';
 import { WalletsService } from '../wallets/wallets.service';
+import { ClassifierService } from '../classifier/classifier.service';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { ListTransactionsQuery } from './dto/list-transactions.query';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
@@ -31,6 +32,7 @@ export class TransactionsService {
     private readonly categories: Repository<Category>,
     private readonly wallets: WalletsService,
     private readonly dataSource: DataSource,
+    private readonly classifier: ClassifierService,
   ) {}
 
   /** Danh mục dùng được: của chính người dùng hoặc danh mục mặc định (userId rỗng). */
@@ -40,6 +42,14 @@ export class TransactionsService {
       throw new NotFoundException('Không tìm thấy danh mục');
     }
     return category;
+  }
+
+  /** Ghi nhớ "ghi chú này thuộc danh mục này" để lần sau gợi ý đúng. Không chặn việc lưu giao dịch. */
+  private learn(userId: number, tx: Transaction) {
+    if (!tx.description) return;
+    void this.classifier
+      .learn(userId, tx.description, tx.categoryId)
+      .catch(() => undefined);
   }
 
   async list(userId: number, q: ListTransactionsQuery) {
@@ -167,10 +177,13 @@ export class TransactionsService {
           amount: dto.amount,
           description: dto.description || null,
           transactionDate: dto.transactionDate ?? todayVN(),
+          isAutoCategorized: dto.isAutoCategorized ?? false,
         }),
       );
     });
-    return this.findOwned(userId, saved.id);
+    const created = await this.findOwned(userId, saved.id);
+    this.learn(userId, created);
+    return created;
   }
 
   async update(userId: number, id: number, dto: UpdateTransactionDto) {
@@ -207,14 +220,19 @@ export class TransactionsService {
       old.walletId = walletId;
       old.type = type;
       old.amount = amount;
-      if (category) old.categoryId = category.id;
+      if (category && category.id !== old.categoryId) {
+        old.categoryId = category.id;
+        old.isAutoCategorized = false; // người dùng đã tự chọn lại danh mục
+      }
       if (dto.description !== undefined)
         old.description = dto.description || null;
       if (dto.transactionDate !== undefined)
         old.transactionDate = dto.transactionDate;
       await m.save(old);
     });
-    return this.findOwned(userId, id);
+    const updated = await this.findOwned(userId, id);
+    this.learn(userId, updated);
+    return updated;
   }
 
   async remove(userId: number, id: number) {
@@ -232,5 +250,28 @@ export class TransactionsService {
       );
       await m.delete(Transaction, { id, userId });
     });
+  }
+
+  /** Toàn bộ giao dịch của người dùng, dạng phẳng để frontend xuất CSV. */
+  async exportAll(userId: number) {
+    const rows = await this.repo
+      .createQueryBuilder('t')
+      .leftJoinAndSelect('t.category', 'c')
+      .leftJoin('t.wallet', 'w')
+      .addSelect(['w.id', 'w.name'])
+      .where('t.userId = :userId', { userId })
+      .orderBy('t.transactionDate', 'DESC')
+      .addOrderBy('t.id', 'DESC')
+      .take(50_000)
+      .getMany();
+
+    return rows.map((t) => ({
+      date: t.transactionDate,
+      type: t.type,
+      category: t.category.name,
+      wallet: t.wallet.name,
+      amount: t.amount,
+      description: t.description ?? '',
+    }));
   }
 }

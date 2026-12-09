@@ -12,6 +12,11 @@ import { UsersModule } from './users/users.module';
 import { WalletsModule } from './wallets/wallets.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import { TransfersModule } from './transfers/transfers.module';
+import { GoalsModule } from './goals/goals.module';
+import { BudgetsModule } from './budgets/budgets.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { ClassifierModule } from './classifier/classifier.module';
+import { InsightsModule } from './insights/insights.module';
 
 @Module({
   imports: [
@@ -40,6 +45,12 @@ import { TransfersModule } from './transfers/transfers.module';
     AuthModule,
     TransactionsModule,
     TransfersModule,
+    WalletsModule,
+    GoalsModule,
+    BudgetsModule,
+    NotificationsModule,
+    ClassifierModule,
+    InsightsModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

@@ -35,6 +35,7 @@ import { useHideBalance } from "../utils/hideBalance";
 import VoiceModal from "../components/VoiceModal";
 import { speechSupported } from "../utils/useSpeech";
 import type { TxDraft } from "../utils/voiceParser";
+import "./plans.css";
 
 const EMPTY: TxFilters = {
   page: 1,
@@ -74,6 +75,7 @@ export default function TransactionsPage() {
     ...EMPTY,
     from: sp.get("from") ?? "",
     to: sp.get("to") ?? "",
+    categoryId: sp.get("categoryId") ?? "",
   }));
   const [qInput, setQInput] = useState("");
   const [data, setData] = useState<TxList | null>(null);
@@ -180,8 +182,9 @@ export default function TransactionsPage() {
           <strong className="tx-sc-amount">
             <Money value={income - expense} hidden={hidden} />
           </strong>
-          <small>
-            {hasFilter ? "Theo bộ lọc hiện tại" : "Tất cả giao dịch"}
+          <small className="tx-count">
+            <b>{data ? data.total : "…"}</b> giao dịch ·{" "}
+            {hasFilter ? "theo bộ lọc hiện tại" : "tất cả"}
           </small>
         </div>
         <div className="tx-sc">
@@ -324,67 +327,80 @@ export default function TransactionsPage() {
             </p>
           </div>
         ) : (
-          groupByDate(data.items).map(([date, list]) => (
-            <section key={date} className="tx-day">
-              <h3 className="tx-day-label">{dayLabel(date)}</h3>
-              <div className="pg-card tx-list">
-                {list.map((t) => (
-                  <div className="tx-row" key={t.id}>
-                    {(() => {
-                      const Icon = categoryIcon(t.category.name, t.type);
-                      return (
+          <div className="pg-card tx-ledger">
+            <div className="tx-line tx-thead" aria-hidden="true">
+              <span>Giao dịch</span>
+              <span>Danh mục</span>
+              <span>Ví</span>
+              <span className="r">Số tiền</span>
+              <span />
+            </div>
+            {groupByDate(data.items).map(([date, list]) => (
+              <div key={date} className="tx-group">
+                <div className="tx-dayhead">{dayLabel(date)}</div>
+                {list.map((t) => {
+                  const Icon = categoryIcon(t.category.name, t.type);
+                  return (
+                    <div className="tx-line" key={t.id}>
+                      <div className="tx-who">
                         <span className="tx-ico" aria-hidden="true">
                           <Icon size={20} />
                         </span>
-                      );
-                    })()}
-                    <div className="tx-main">
-                      <strong>{t.description || t.category.name}</strong>
-                      <span>
-                        {t.description
-                          ? `${t.category.name} · ${t.wallet.name}`
-                          : t.wallet.name}
+                        <strong>{t.description || t.category.name}</strong>
+                        {t.isAutoCategorized && (
+                          <em
+                            className="tx-auto"
+                            title="Danh mục được tự chọn. Bấm sửa để đổi."
+                          >
+                            Tự động
+                          </em>
+                        )}
+                      </div>
+                      <span className="tx-cat">{t.category.name}</span>
+                      <span className="tx-wal">{t.wallet.name}</span>
+                      <span
+                        className={`tx-amount ${t.type === "income" ? "inc" : "exp"}`}
+                      >
+                        <Money
+                          value={t.amount}
+                          sign={t.type === "income" ? "+" : "−"}
+                        />
                       </span>
+                      <div className="tx-acts">
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label="Sửa giao dịch"
+                          title="Sửa"
+                          onClick={() => setEditing(t)}
+                        >
+                          <LuPencil size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label="Xóa giao dịch"
+                          title="Xóa"
+                          onClick={() => void remove(t)}
+                        >
+                          <LuTrash2 size={16} />
+                        </button>
+                      </div>
                     </div>
-                    <span
-                      className={`tx-amount ${t.type === "income" ? "inc" : "exp"}`}
-                    >
-                      <Money
-                        value={t.amount}
-                        sign={t.type === "income" ? "+" : "−"}
-                      />
-                    </span>
-                    <div className="tx-acts">
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        aria-label="Sửa giao dịch"
-                        title="Sửa"
-                        onClick={() => setEditing(t)}
-                      >
-                        <LuPencil size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        aria-label="Xóa giao dịch"
-                        title="Xóa"
-                        onClick={() => void remove(t)}
-                      >
-                        <LuTrash2 size={16} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
-            </section>
-          ))
+            ))}
+          </div>
         )}
       </div>
 
       {data && data.total > 0 && (
         <div className="pg-pager">
-          <span className="pg-muted">{data.total} giao dịch</span>
+          <span className="pg-muted">
+            Hiển thị {(data.page - 1) * data.limit + 1}–
+            {Math.min(data.page * data.limit, data.total)}
+          </span>
           <div className="pg-actions">
             <button
               type="button"

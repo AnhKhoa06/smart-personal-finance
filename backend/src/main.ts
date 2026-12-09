@@ -18,6 +18,7 @@ async function bootstrap() {
   }
 
   app.use(cookieParser());
+  app.useBodyParser('json', { limit: '2mb' });
   app.enableCors({
     origin: config.getOrThrow<string>('FRONTEND_URL'),
     credentials: true, // cho phép trình duyệt gửi cookie refresh token

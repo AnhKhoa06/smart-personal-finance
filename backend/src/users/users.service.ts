@@ -9,6 +9,7 @@ import { Wallet } from '../wallets/wallet.entity';
 import { WalletsService } from '../wallets/wallets.service';
 import { SetupDto } from './dto/setup.dto';
 import { User } from './user.entity';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 export type UserProfile = Omit<User, 'passwordHash' | 'googleId'>;
 
@@ -149,5 +150,16 @@ export class UsersService {
 
   async setAvatar(userId: number, avatarUrl: string) {
     await this.repo.update(userId, { avatarUrl });
+  }
+
+  async updateProfile(userId: number, dto: UpdateProfileDto) {
+    const patch: Partial<Pick<User, 'fullName' | 'avatarUrl'>> = {};
+    if (dto.fullName !== undefined) patch.fullName = dto.fullName;
+    if (dto.avatarUrl !== undefined) patch.avatarUrl = dto.avatarUrl;
+    if (Object.keys(patch).length > 0) await this.repo.update(userId, patch);
+
+    const user = await this.findById(userId);
+    if (!user) throw new NotFoundException('Không tìm thấy người dùng');
+    return user;
   }
 }

@@ -1,0 +1,172 @@
+/* ===== Menu sidebar: ô trượt + nhóm ===== */
+.sb-nav {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(
+    0,
+    1fr
+  ); /* không để chữ tiêu đề nhóm làm cột giãn ra */
+  align-content: start;
+  gap: 2px;
+  margin-bottom: auto; /* đẩy khung người dùng xuống đáy */
+  padding-bottom: 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.sb-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+/* Tiêu đề nhóm: cao cố định để vị trí các mục không đổi khi thu gọn */
+.sb-cap {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 32px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 14px 6px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+.sb-cap span {
+  transition: opacity 0.15s;
+}
+.sb-cap::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  width: 20px;
+  height: 1px;
+  margin-left: -10px;
+  background: var(--line-strong);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+/* Ô xanh (mục đang chọn) và ô mờ (theo chuột) */
+.sb-pill,
+.sb-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 44px;
+  border-radius: 14px;
+  opacity: 0;
+  pointer-events: none;
+}
+.sb-ghost {
+  background: color-mix(in srgb, var(--primary) 9%, transparent);
+}
+.sb-pill {
+  background: linear-gradient(
+    135deg,
+    var(--primary),
+    color-mix(in srgb, var(--primary) 70%, #000)
+  );
+  box-shadow: 0 8px 14px -8px
+    color-mix(in srgb, var(--primary) 70%, transparent);
+}
+:root[data-theme="dark"] .sb-pill {
+  background: var(--primary);
+}
+.sb-nav.ready .sb-pill {
+  transition:
+    transform 0.5s cubic-bezier(0.34, 1.45, 0.5, 1),
+    height 0.3s ease,
+    left 0.2s ease,
+    right 0.2s ease,
+    border-radius 0.2s ease,
+    opacity 0.2s;
+}
+.sb-nav.ready .sb-ghost {
+  transition:
+    transform 0.28s cubic-bezier(0.3, 0.9, 0.4, 1),
+    height 0.2s ease,
+    left 0.2s ease,
+    right 0.2s ease,
+    border-radius 0.2s ease,
+    opacity 0.2s;
+}
+
+/* Từng mục. Icon luôn cách mép trái 13px nên không nhảy khi thu gọn. */
+.sb-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 0 0 13px;
+  border-radius: 14px;
+  color: var(--ink-soft);
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color 0.25s;
+}
+.sb-item:hover {
+  color: var(--ink);
+  text-decoration: none;
+}
+.sb-item.active,
+.sb-item.active:hover {
+  color: var(--on-primary);
+  font-weight: 600;
+}
+.sb-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.sb-icon {
+  flex: none;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sb-item:hover .sb-icon {
+  transform: translateX(2px) scale(1.12);
+}
+.sb-label {
+  max-width: 160px;
+  overflow: hidden;
+  transition:
+    max-width 0.2s ease,
+    opacity 0.15s ease;
+}
+
+/* Thu gọn: chỉ còn icon trong ô tròn (chỉ trên màn hình rộng;
+   màn hình hẹp "đóng" là ẩn cả ngăn kéo) */
+@media (min-width: 901px) {
+  .app.closed .sb-label {
+    max-width: 0;
+    opacity: 0;
+  }
+  .app.closed .sb-item {
+    border-radius: 22px;
+  }
+  .app.closed .sb-item:hover .sb-icon {
+    transform: scale(1.12);
+  }
+  /* Ô tròn đường kính 44px, nằm giữa cột */
+  .app.closed .sb-pill,
+  .app.closed .sb-ghost {
+    left: calc((100% - 44px) / 2);
+    right: calc((100% - 44px) / 2);
+    border-radius: 22px;
+  }
+  .app.closed .sb-cap span {
+    opacity: 0;
+  }
+  .app.closed .sb-cap::after {
+    opacity: 1;
+  }
+}

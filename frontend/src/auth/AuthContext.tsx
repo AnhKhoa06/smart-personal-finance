@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import * as api from "../api/auth";
 import type { RegisterInput, User } from "../api/auth";
+import { setSessionExpiredHandler } from "../api/http";
 
 type Ctx = {
   user: User | null;
@@ -10,6 +11,7 @@ type Ctx = {
   register: (input: RegisterInput) => Promise<void>;
   loginWithGoogle: (credential: string) => Promise<void>;
   logout: () => Promise<void>;
+  updateUser: (user: User) => void;
 };
 
 const AuthContext = createContext<Ctx | null>(null);
@@ -17,13 +19,40 @@ const AuthContext = createContext<Ctx | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [connError, setConnError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    api.fetchMe().then((u) => {
-      setUser(u);
-      setLoading(false);
-    });
+    let off = false;
+    api
+      .fetchMe()
+      .then((u) => {
+        if (off) return;
+        setUser(u);
+        setConnError(false);
+      })
+      .catch(() => {
+        if (!off) setConnError(true);
+      })
+      .finally(() => {
+        if (!off) setLoading(false);
+      });
+    return () => {
+      off = true;
+    };
+  }, [attempt]);
+
+  // Phiên hết hạn thật sự (refresh bị từ chối) thì xóa người dùng để quay về trang đăng nhập
+  useEffect(() => {
+    setSessionExpiredHandler(() => setUser(null));
+    return () => setSessionExpiredHandler(null);
   }, []);
+
+  function retry() {
+    setLoading(true);
+    setConnError(false);
+    setAttempt((a) => a + 1);
+  }
 
   const value: Ctx = {
     user,
@@ -35,7 +64,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
     },
     loginWithGoogle: async (c) => setUser(await api.loginWithGoogle(c)),
+    updateUser: setUser,
   };
+
+  if (connError) {
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "grid",
+          placeItems: "center",
+          padding: 24,
+          textAlign: "center",
+        }}
+      >
+        <div>
+          <p style={{ margin: "0 0 14px" }}>
+            Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi thử lại.
+          </p>
+          <button type="button" className="pg-btn primary" onClick={retry}>
+            Thử lại
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

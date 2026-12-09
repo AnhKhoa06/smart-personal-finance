@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { createElement, useCallback, useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import {
   LuCalendar,
   LuCheck,
@@ -6,16 +7,18 @@ import {
   LuMic,
   LuMicOff,
   LuPencil,
+  LuSparkles,
   LuVolume2,
 } from "react-icons/lu";
-import { createTransaction } from "../api/finance";
+import { createTransaction, parseTransactionText } from "../api/finance";
 import type { Category, SavedTx, Wallet } from "../api/finance";
 import { categoryIcon } from "../utils/categoryIcon";
 import { errMsg, money } from "../utils/format";
-import { useSpeech } from "../utils/useSpeech";
+import { speechSupported, useSpeech } from "../utils/useSpeech";
 import { dateLabel, parseVoice } from "../utils/voiceParser";
 import type { TxDraft, VoiceResult } from "../utils/voiceParser";
 import Modal from "./Modal";
+import "./Fab.css";
 
 type Props = {
   wallets: Wallet[];
@@ -37,6 +40,19 @@ function initialWallet(wallets: Wallet[]) {
   return String(wallets[0]?.id ?? "");
 }
 
+function CategoryBadgeIcon({
+  name,
+  type,
+}: {
+  name: string;
+  type: "income" | "expense";
+}) {
+  return createElement(categoryIcon(name, type), {
+    size: 16,
+    "aria-hidden": true,
+  });
+}
+
 export default function VoiceModal({
   wallets,
   categories,
@@ -45,29 +61,88 @@ export default function VoiceModal({
   onEdit,
 }: Props) {
   const [heard, setHeard] = useState("");
+  const [typed, setTyped] = useState("");
   const [parsed, setParsed] = useState<VoiceResult | null>(null);
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [walletId, setWalletId] = useState(() => initialWallet(wallets));
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiEnhanced, setAiEnhanced] = useState(false);
+  const reqIdRef = useRef(0);
+  const canSpeech = speechSupported();
+
+  const analyze = useCallback(
+    async (text: string) => {
+      const clean = text.trim();
+      if (!clean) return;
+      const reqId = ++reqIdRef.current;
+
+      // 1) Tách tức thì bằng luật nội bộ
+      const local = parseVoice(clean, categories);
+      setHeard(clean);
+      setParsed(local);
+      setCategoryId(local.categoryId);
+      setSaveError("");
+      setAiEnhanced(false);
+
+      // 2) Tăng cường bằng Gemini (tách ví, ngày phức tạp, ghi chú sạch, ngữ cảnh dài)
+      if (clean.length < 2) return;
+      setAiBusy(true);
+      try {
+        const ai = await parseTransactionText(clean);
+        if (reqId !== reqIdRef.current) return;
+        if (ai.available && ai.recognized && ai.amount) {
+          const validCat =
+            ai.categoryId !== null &&
+            categories.some(
+              (c) => c.id === ai.categoryId && c.type === ai.type,
+            );
+          const nextCatId = validCat
+            ? ai.categoryId
+            : local.type === ai.type
+              ? local.categoryId
+              : null;
+
+          setParsed({
+            amount: ai.amount,
+            type: ai.type,
+            categoryId: nextCatId,
+            description: ai.description || local.description,
+            date: ai.date ?? local.date,
+          });
+          setCategoryId(nextCatId);
+          if (
+            ai.walletId !== null &&
+            wallets.some((w) => w.id === ai.walletId)
+          ) {
+            setWalletId(String(ai.walletId));
+          }
+          setAiEnhanced(true);
+        }
+      } catch {
+        /* giữ nguyên kết quả local nếu AI lỗi */
+      } finally {
+        if (reqId === reqIdRef.current) setAiBusy(false);
+      }
+    },
+    [categories, wallets],
+  );
 
   const { listening, interim, error, start, stop } = useSpeech((text) => {
-    const r = parseVoice(text, categories);
-    setHeard(text);
-    setParsed(r);
-    setCategoryId(r.categoryId);
-    setSaveError("");
+    setTyped(text);
+    void analyze(text);
   });
 
-  // Mở modal là nghe luôn, giống app mẫu. Trễ một nhịp để tránh start/abort hai lần ở StrictMode.
+  // Mở modal là nghe luôn nếu trình duyệt hỗ trợ mic. Trễ một nhịp để tránh start/abort hai lần ở StrictMode.
   useEffect(() => {
+    if (!canSpeech) return;
     const t = setTimeout(start, 300);
     return () => clearTimeout(t);
-  }, [start]);
+  }, [start, canSpeech]);
 
   const category = categories.find((c) => c.id === categoryId) ?? null;
   const type = category?.type ?? parsed?.type ?? "expense";
-  const Icon = categoryIcon(category?.name ?? "", type);
   const shown = listening ? interim : heard;
   const canSave =
     !!parsed?.amount && categoryId !== null && !!walletId && !saving;
@@ -119,38 +194,67 @@ export default function VoiceModal({
     });
   }
 
-  const hint = listening
-    ? "Đang nghe, bạn cứ nói..."
-    : heard
-      ? "Chạm để nói lại"
-      : "Chạm vào micro rồi nói, ví dụ: “Ăn sáng 20 nghìn”";
+  function submitTyped(e: FormEvent) {
+    e.preventDefault();
+    if (listening) stop();
+    if (typed.trim().length < 2) return;
+    void analyze(typed);
+  }
+
+  const hint = !canSpeech
+    ? "Gõ một câu tự nhiên bên dưới để AI tách giao dịch"
+    : listening
+      ? "Đang nghe, bạn cứ nói..."
+      : heard
+        ? "Chạm để nói lại"
+        : "Chạm vào micro rồi nói, ví dụ: “Ăn sáng 20 nghìn”";
 
   return (
-    <Modal title="Nhập chi tiêu bằng giọng nói" onClose={onClose}>
+    <Modal title="Nhập nhanh bằng giọng nói / câu" onClose={onClose}>
       <div className="vc">
-        <div className="vc-mic-wrap">
-          <button
-            type="button"
-            className={`vc-mic${listening ? " on" : ""}`}
-            onClick={toggle}
-            aria-label={listening ? "Dừng nghe" : "Bắt đầu nói"}
-          >
-            {listening ? <LuMic size={34} /> : <LuMicOff size={34} />}
-          </button>
-          <div
-            className={`vc-bars${listening ? " on" : ""}`}
-            aria-hidden="true"
-          >
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
+        {canSpeech && (
+          <div className="vc-mic-wrap">
+            <button
+              type="button"
+              className={`vc-mic${listening ? " on" : ""}`}
+              onClick={toggle}
+              aria-label={listening ? "Dừng nghe" : "Bắt đầu nói"}
+            >
+              {listening ? <LuMic size={34} /> : <LuMicOff size={34} />}
+            </button>
+            <div
+              className={`vc-bars${listening ? " on" : ""}`}
+              aria-hidden="true"
+            >
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+            </div>
+            <p className="vc-hint" aria-live="polite">
+              {hint}
+            </p>
           </div>
-          <p className="vc-hint" aria-live="polite">
-            {hint}
-          </p>
-        </div>
+        )}
+
+        <form className="vc-text-form" onSubmit={submitTyped}>
+          <input
+            className="pg-input"
+            maxLength={300}
+            placeholder="Hoặc gõ câu: “Hôm qua ăn lẩu 450k trả bằng Mb Bank”"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+          />
+          <button
+            type="submit"
+            className="pg-btn"
+            disabled={aiBusy || typed.trim().length < 2}
+          >
+            <LuSparkles size={15} aria-hidden="true" />
+            {aiBusy ? "Đang tách..." : "Tách"}
+          </button>
+        </form>
 
         {error && (
           <p className="pg-error" role="alert">
@@ -160,7 +264,7 @@ export default function VoiceModal({
 
         <div className="vc-card">
           <small>
-            <LuVolume2 size={14} /> Lời bạn nói:
+            <LuVolume2 size={14} /> Nội dung nhận được:
           </small>
           <p className="vc-heard">{shown ? `“${shown}”` : "…"}</p>
         </div>
@@ -171,11 +275,20 @@ export default function VoiceModal({
               <>
                 <small className="vc-ok">
                   <LuCheck size={14} /> Nhận diện thành công
+                  {aiBusy && (
+                    <span className="vc-ai-tag">Đang tinh chỉnh AI...</span>
+                  )}
+                  {!aiBusy && aiEnhanced && (
+                    <span className="vc-ai-tag">Đã tối ưu bằng AI</span>
+                  )}
                 </small>
                 <div className="vc-result-top">
                   <strong className="vc-amount">{money(parsed.amount)}</strong>
                   <label className="vc-cat">
-                    <Icon size={16} aria-hidden="true" />
+                    <CategoryBadgeIcon
+                      name={category?.name ?? ""}
+                      type={type}
+                    />
                     <select
                       aria-label="Danh mục"
                       value={categoryId ?? ""}

@@ -1,4 +1,4 @@
-import { http, setAccessToken } from "./http";
+import { ApiError, http, setAccessToken } from "./http";
 
 export type User = {
   id: string;
@@ -10,6 +10,7 @@ export type User = {
   cycleStartDay?: number | null;
   onboardingCompleted?: boolean;
   avatarUrl?: string | null;
+  createdAt?: string;
 };
 
 export type WalletType = "cash" | "bank" | "e_wallet";
@@ -70,8 +71,11 @@ export async function fetchMe(): Promise<User | null> {
   try {
     // Vừa tải lại trang thì chưa có access token: 401 -> http tự refresh bằng cookie rồi gọi lại
     return await http<User>("/users/me");
-  } catch {
-    return null;
+  } catch (e) {
+    // Chưa đăng nhập hoặc hết phiên: coi như chưa có người dùng
+    if (e instanceof ApiError && e.status === 401) return null;
+    // Mất mạng / lỗi máy chủ: không được coi là đã đăng xuất, để nơi gọi xử lý
+    throw e;
   }
 }
 
@@ -83,4 +87,21 @@ export async function loginWithGoogle(credential: string) {
   });
   setAccessToken(r.accessToken);
   return r.user;
+}
+
+export const updateProfile = (body: {
+  fullName?: string;
+  avatarUrl?: string | null;
+}) => http<User>("/users/me", { method: "PATCH", body });
+
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+) {
+  // Server thu hồi mọi phiên cũ và cấp phiên mới cho thiết bị này
+  const r = await http<{ accessToken?: string } | null>(
+    "/auth/change-password",
+    { method: "POST", body: { currentPassword, newPassword } },
+  );
+  if (r?.accessToken) setAccessToken(r.accessToken);
 }

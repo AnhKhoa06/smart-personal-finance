@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { LuPanelLeftClose, LuPanelLeftOpen } from "react-icons/lu";
+import {
+  LuLogOut,
+  LuPanelLeftClose,
+  LuPanelLeftOpen,
+  LuSettings,
+} from "react-icons/lu";
 import { useAuth } from "../auth/AuthContext";
 import ThemeToggle from "../components/ThemeToggle";
 import Avatar from "../components/Avatar";
@@ -72,19 +77,35 @@ export default function Topbar({ title, open, onToggle }: Props) {
           {menu && (
             <div className="menu" role="menu">
               <div className="menu-head">
-                <strong>{user?.fullName}</strong>
-                <small>{user?.email}</small>
+                <span className="menu-ava">
+                  <Avatar
+                    seed={user?.email ?? user?.fullName ?? ""}
+                    src={user?.avatarUrl}
+                  />
+                </span>
+                <span className="menu-who">
+                  <strong>{user?.fullName}</strong>
+                  <small>{user?.email}</small>
+                </span>
               </div>
-              <Link
-                to="/settings"
-                role="menuitem"
-                onClick={() => setMenu(false)}
-              >
-                Cài đặt
-              </Link>
-              <button type="button" role="menuitem" onClick={onLogout}>
-                Đăng xuất
-              </button>
+              <div className="menu-list">
+                <Link
+                  to="/settings"
+                  role="menuitem"
+                  className="menu-item"
+                  onClick={() => setMenu(false)}
+                >
+                  <LuSettings size={17} aria-hidden="true" /> Cài đặt
+                </Link>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="menu-item danger"
+                  onClick={onLogout}
+                >
+                  <LuLogOut size={17} aria-hidden="true" /> Đăng xuất
+                </button>
+              </div>
             </div>
           )}
         </div>

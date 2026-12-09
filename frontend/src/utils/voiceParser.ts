@@ -10,7 +10,7 @@ export type VoiceResult = {
   date: string; // YYYY-MM-DD
 };
 
-/** Dữ liệu điền sẵn cho TransactionModal khi bấm "Sửa chi tiết". */
+/** Dữ liệu điền sẵn cho TransactionModal khi bấm "Sửa chi tiết" hoặc quét hóa đơn. */
 export type TxDraft = {
   type: TxType;
   walletId: number;
@@ -18,6 +18,7 @@ export type TxDraft = {
   amount: number;
   description: string;
   date: string;
+  receiptImage?: string;
 };
 
 const plain = (s: string) =>

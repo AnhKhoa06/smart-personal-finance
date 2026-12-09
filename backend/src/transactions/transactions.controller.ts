@@ -37,6 +37,11 @@ export class TransactionsController {
     return this.service.daily(user.id, month);
   }
 
+  @Get('export')
+  exportAll(@CurrentUser() user: AuthUser) {
+    return this.service.exportAll(user.id);
+  }
+
   @Get(':id')
   findOne(@CurrentUser() user: AuthUser, @Param('id', ParseIdPipe) id: number) {
     return this.service.findOwned(user.id, id);

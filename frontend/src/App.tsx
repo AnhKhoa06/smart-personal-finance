@@ -8,6 +8,11 @@ import PlaceholderPage from "./pages/PlaceholderPage";
 import WalletsPage from "./pages/WalletsPage";
 import TransactionsPage from "./pages/TransactionsPage";
 import OverviewPage from "./pages/OverviewPage";
+import BudgetsPage from "./pages/BudgetsPage";
+import GoalsPage from "./pages/GoalsPage";
+import NotificationsPage from "./pages/NotificationsPage";
+import CategoriesPage from "./pages/CategoriesPage";
+import SettingsPage from "./pages/SettingsPage";
 
 function Protected({ children }: { children: ReactElement }) {
   const { user } = useAuth();
@@ -33,18 +38,12 @@ export default function App() {
         <Route index element={<OverviewPage />} />
         <Route path="wallets" element={<WalletsPage />} />
         <Route path="transactions" element={<TransactionsPage />} />
-        <Route
-          path="categories"
-          element={<PlaceholderPage title="Danh mục" />}
-        />
-        <Route path="budgets" element={<PlaceholderPage title="Ngân sách" />} />
-        <Route path="goals" element={<PlaceholderPage title="Mục tiêu" />} />
-        <Route
-          path="notifications"
-          element={<PlaceholderPage title="Thông báo" />}
-        />
+        <Route path="categories" element={<CategoriesPage />} />
+        <Route path="budgets" element={<BudgetsPage />} />
+        <Route path="goals" element={<GoalsPage />} />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="admin" element={<PlaceholderPage title="Quản trị" />} />
-        <Route path="settings" element={<PlaceholderPage title="Cài đặt" />} />
+        <Route path="settings" element={<SettingsPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

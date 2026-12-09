@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { LuMic, LuPencil, LuPlus } from "react-icons/lu";
-import { getCategories, getWallets } from "../api/finance";
+import { LuCamera, LuMic, LuPencil, LuPlus } from "react-icons/lu";
+import { getCategories, getWallets, scanReceipt } from "../api/finance";
 import type { Category, SavedTx, Wallet } from "../api/finance";
 import { errMsg, todayISO } from "../utils/format";
+import { toReceiptDataUrl } from "../utils/receiptImage";
 import { speechSupported } from "../utils/useSpeech";
 import type { TxDraft } from "../utils/voiceParser";
 import TransactionModal from "./TransactionModal";
@@ -25,7 +26,7 @@ function pickWallet(wallets: Wallet[]) {
   return wallets[0]?.id ?? 0;
 }
 
-type Mode = "manual" | "voice";
+type Mode = "manual" | "voice" | "receipt";
 
 export default function QuickAddFab({
   onSaved,
@@ -39,6 +40,9 @@ export default function QuickAddFab({
   const [loaded, setLoaded] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [draft, setDraft] = useState<TxDraft | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const receiptRef = useRef<HTMLInputElement>(null);
+  const pendingWalletsRef = useRef<Wallet[]>([]);
 
   const canVoice = speechSupported();
 
@@ -83,6 +87,11 @@ export default function QuickAddFab({
       setVoiceOpen(true);
       return;
     }
+    if (mode === "receipt") {
+      pendingWalletsRef.current = list;
+      receiptRef.current?.click();
+      return;
+    }
     setDraft({
       type: "expense",
       walletId: pickWallet(list),
@@ -93,15 +102,59 @@ export default function QuickAddFab({
     });
   }
 
+  async function onPickReceipt(file: File | undefined) {
+    if (!file || scanning) return;
+    setScanning(true);
+    toast.info("Đang đọc hóa đơn...");
+    try {
+      const dataUrl = await toReceiptDataUrl(file);
+      const res = await scanReceipt(dataUrl);
+      const list = pendingWalletsRef.current.length
+        ? pendingWalletsRef.current
+        : wallets;
+      if (!res.available) {
+        toast.error("AI quét hóa đơn tạm thời chưa sẵn sàng.");
+        return;
+      }
+      if (!res.recognized || !res.amount) {
+        toast.warning("Chưa đọc được số tiền trên ảnh, bạn nhập tay nhé.");
+      }
+      setDraft({
+        type: res.type,
+        walletId: pickWallet(list),
+        categoryId: res.categoryId,
+        amount: res.amount ?? 0,
+        description: res.description,
+        date: res.date ?? todayISO(),
+        receiptImage: dataUrl,
+      });
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setScanning(false);
+      if (receiptRef.current) receiptRef.current.value = "";
+    }
+  }
+
   const options: { mode: Mode; label: string; Icon: typeof LuPlus }[] = [
-    ...(canVoice
-      ? [{ mode: "voice" as const, label: "Nói để thêm", Icon: LuMic }]
-      : []),
+    {
+      mode: "voice",
+      label: canVoice ? "Nói / Nhập câu" : "Nhập nhanh bằng câu",
+      Icon: LuMic,
+    },
+    { mode: "receipt", label: "Quét hóa đơn", Icon: LuCamera },
     { mode: "manual", label: "Thêm giao dịch", Icon: LuPencil },
   ];
 
   return createPortal(
     <>
+      <input
+        ref={receiptRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => void onPickReceipt(e.target.files?.[0])}
+      />
       {open && <div className="fab-scrim" onClick={() => setOpen(false)} />}
 
       <div className={`fab${open ? " open" : ""}`}>

@@ -6,12 +6,14 @@ import { WalletsModule } from '../wallets/wallets.module';
 import { TransactionsController } from './transactions.controller';
 import { TransactionsService } from './transactions.service';
 import { Transaction } from './transaction.entity';
+import { ClassifierModule } from '../classifier/classifier.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Transaction, Category]),
     WalletsModule,
     JwtModule.register({}),
+    ClassifierModule,
   ],
   controllers: [TransactionsController],
   providers: [TransactionsService],

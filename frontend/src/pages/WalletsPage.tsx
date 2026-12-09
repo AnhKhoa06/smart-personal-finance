@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
-import { LuArrowLeftRight, LuPencil, LuPlus, LuTrash2 } from "react-icons/lu";
+import type { IconType } from "react-icons";
+import {
+  LuArrowLeftRight,
+  LuBanknote,
+  LuLandmark,
+  LuPencil,
+  LuPlus,
+  LuSmartphone,
+  LuTrash2,
+} from "react-icons/lu";
 import type { WalletType } from "../api/auth";
 import {
   createWallet,
@@ -25,6 +34,12 @@ const TYPES: { value: WalletType; label: string }[] = [
 ];
 const typeLabel = (t: WalletType) =>
   TYPES.find((x) => x.value === t)?.label ?? "";
+
+const TYPE_ICON: Record<WalletType, IconType> = {
+  cash: LuBanknote,
+  bank: LuLandmark,
+  e_wallet: LuSmartphone,
+};
 
 function WalletModal({
   wallet,
@@ -145,7 +160,6 @@ export default function WalletsPage() {
 
   const s = data?.summary;
   const total = s?.totalBalance ?? 0;
-  const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
 
   return (
     <div className="pg">
@@ -170,29 +184,17 @@ export default function WalletsPage() {
             <span className="w-sum-sub">{s?.walletCount ?? 0} ví</span>
           </div>
 
-          <div className="w-split" aria-hidden="true">
-            {s && total > 0
-              ? TYPES.map((t) =>
-                  s.byType[t.value].balance > 0 ? (
-                    <i
-                      key={t.value}
-                      className={`t-${t.value}`}
-                      style={{ flexGrow: s.byType[t.value].balance }}
-                    />
-                  ) : null,
-                )
-              : null}
-          </div>
-
           <ul className="w-legend">
             {TYPES.map((t) => (
               <li key={t.value} className={`t-${t.value}`}>
                 <span className="bar" />
                 <span className="lbl">{t.label}</span>
-                <Money value={s?.byType[t.value].balance ?? 0} />
-                <span className="pc">
-                  {pct(s?.byType[t.value].balance ?? 0)}%
-                </span>
+                <Money
+                  value={s?.byType[t.value].balance ?? 0}
+                  hidden={hidden}
+                  unit="VND"
+                  className="money-vnd"
+                />
               </li>
             ))}
           </ul>
@@ -209,69 +211,75 @@ export default function WalletsPage() {
           </div>
         </aside>
 
-        <section className="w-list">
-          <header className="w-list-head">
+        <section className="wc-wrap">
+          <header className="wc-head">
             <h2>Danh sách ví</h2>
-            <button
-              type="button"
-              className="pg-btn primary"
-              onClick={() => setEditing("new")}
-            >
-              <LuPlus size={16} /> Thêm ví
-            </button>
           </header>
 
           {!data ? (
             <p className="pg-empty">Đang tải...</p>
-          ) : data.items.length === 0 ? (
-            <p className="pg-empty">
-              Chưa có ví nào. Bấm “Thêm ví” để bắt đầu.
-            </p>
           ) : (
-            data.items.map((w, i) => {
-              const share = pct(w.balance);
-              return (
-                <article
-                  key={w.id}
-                  className={`w-row t-${w.type}`}
-                  style={{ "--i": i } as CSSProperties}
-                >
-                  <div className="w-name">
-                    <strong>{w.name}</strong>
-                    <span className="w-tag">{typeLabel(w.type)}</span>
-                  </div>
-                  <div className="w-share" title={`${share}% tổng số dư`}>
-                    <div className="w-bar">
-                      <i style={{ width: `${share}%` }} />
+            <div className="wc-grid">
+              {data.items.map((w, i) => {
+                const Icon = TYPE_ICON[w.type];
+                return (
+                  <article
+                    key={w.id}
+                    className={`wc t-${w.type}`}
+                    style={{ "--i": i } as CSSProperties}
+                  >
+                    <div className="wc-top">
+                      <span className="wc-type">
+                        <Icon size={18} aria-hidden="true" />
+                        {typeLabel(w.type)}
+                      </span>
+                      <div className="wc-acts">
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label={`Sửa ${w.name}`}
+                          title="Sửa"
+                          onClick={() => setEditing(w)}
+                        >
+                          <LuPencil size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label={`Xóa ${w.name}`}
+                          title="Xóa"
+                          onClick={() => void remove(w)}
+                        >
+                          <LuTrash2 size={16} />
+                        </button>
+                      </div>
                     </div>
-                    <small>{share}%</small>
-                  </div>
-                  <div className="w-bal">
-                    <Money value={w.balance} animate />
-                  </div>
-                  <div className="w-acts">
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-label={`Sửa ${w.name}`}
-                      title="Sửa"
-                      onClick={() => setEditing(w)}
-                    >
-                      <LuPencil size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-label={`Xóa ${w.name}`}
-                      title="Xóa"
-                      onClick={() => void remove(w)}
-                    >
-                      <LuTrash2 size={16} />
-                    </button>
-                  </div>
-                </article>
-              );
-            })
+                    <div className="wc-bottom">
+                      <p className="wc-name">{w.name}</p>
+                      <div className="wc-bal">
+                        <Money
+                          value={w.balance}
+                          hidden={hidden}
+                          unit="VND"
+                          className="money-vnd"
+                          animate
+                        />
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+
+              <button
+                type="button"
+                className="wc-add"
+                style={{ "--i": data.items.length } as CSSProperties}
+                onClick={() => setEditing("new")}
+              >
+                <LuPlus size={22} />
+                Thêm ví
+              </button>
+            </div>
           )}
         </section>
       </div>

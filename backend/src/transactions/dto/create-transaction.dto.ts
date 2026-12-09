@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsInt,
   IsNumber,
   IsOptional,
@@ -40,4 +41,9 @@ export class CreateTransactionDto {
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Ngày phải có dạng YYYY-MM-DD' })
   transactionDate?: string;
+
+  /** Frontend báo danh mục này do hệ thống tự gợi ý và người dùng giữ nguyên. */
+  @IsOptional()
+  @IsBoolean({ message: 'Giá trị không hợp lệ' })
+  isAutoCategorized?: boolean;
 }

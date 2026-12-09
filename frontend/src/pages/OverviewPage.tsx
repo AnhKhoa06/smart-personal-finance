@@ -30,6 +30,8 @@ import "./pages.css";
 import BalanceMascot from "../components/BalanceMascot";
 import QuickAddFab from "../components/QuickAddFab";
 import { CalFly } from "../components/CalFx";
+import PlanSnapshot from "../components/PlanSnapshot";
+import SavingsTips from "../components/SavingsTips";
 
 const DOW = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 const LS_KEY = "sf-cal-levels";
@@ -64,6 +66,8 @@ function lastDays(n: number, back = 0) {
 const prevYm = (y: number, m: number) =>
   m === 1 ? { y: y - 1, m: 12 } : { y, m: m - 1 };
 
+const mult = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
+
 function Delta({
   cur,
   prev,
@@ -83,9 +87,17 @@ function Delta({
   const up = cur > prev;
   const ok = good === "up" ? up : !up;
   const Icon = up ? LuTrendingUp : LuTrendingDown;
+  const ratio = cur / prev;
+  const diff = Math.abs(cur - prev).toLocaleString("vi-VN");
   return (
-    <small className={`ov-delta ${ok ? "ok" : "bad"}`}>
-      <Icon size={14} /> {up ? "Tăng" : "Giảm"} {pct}% so với {label}
+    <small
+      className={`ov-delta ${ok ? "ok" : "bad"}`}
+      title={`${up ? "Tăng" : "Giảm"} ${diff} ₫`}
+    >
+      <Icon size={14} />{" "}
+      {up && ratio >= 3
+        ? `Gấp ${mult.format(ratio)} lần ${label}`
+        : `${up ? "Tăng" : "Giảm"} ${pct}% so với ${label}`}
     </small>
   );
 }
@@ -239,6 +251,7 @@ export default function OverviewPage() {
   }
 
   const daysInMonth = new Date(ym.y, ym.m, 0).getDate();
+  const prevDays = new Date(ym.y, ym.m - 1, 0).getDate(); // số ngày của tháng trước
   const offset = (new Date(ym.y, ym.m - 1, 1).getDay() + 6) % 7; // thứ Hai đầu tuần
   const isCurrent = today.startsWith(monthKey(ym.y, ym.m));
   const elapsed = isCurrent ? now.getDate() : daysInMonth;
@@ -274,13 +287,20 @@ export default function OverviewPage() {
     expense: all.get(d)?.expense ?? 0,
   }));
   const pm = prevYm(ym.y, ym.m);
+  const prevLen = new Date(pm.y, pm.m, 0).getDate();
+  // Tháng đang diễn ra thì chỉ so với cùng số ngày của tháng trước
+  const prevCount = isCurrent ? Math.min(elapsed, prevLen) : prevLen;
   const prevMonthDates = Array.from(
-    { length: new Date(pm.y, pm.m, 0).getDate() },
+    { length: prevCount },
     (_, i) => `${monthKey(pm.y, pm.m)}-${pad(i + 1)}`,
   );
   const cur = isWeek ? sum(week) : { inc: income, exp: expense };
   const prev = isWeek ? sum(lastDays(7, 7)) : sum(prevMonthDates);
-  const prevLabel = isWeek ? "7 ngày trước" : `tháng ${pm.m}`;
+  const prevLabel = isWeek
+    ? "7 ngày trước"
+    : isCurrent
+      ? `cùng kỳ tháng ${pm.m}`
+      : `tháng ${pm.m}`;
   const periodLabel = isWeek ? "7 ngày qua" : `tháng ${ym.m}`;
   const sDays = isWeek ? weekDays.filter((d) => d.expense > 0) : spendDays;
   const sTop = isWeek
@@ -466,7 +486,9 @@ export default function OverviewPage() {
                 </span>
               ))}
               {Array.from({ length: offset }, (_, i) => (
-                <span key={`b${i}`} />
+                <span key={`p${i}`} className="cal-day out" aria-hidden="true">
+                  <b>{prevDays - offset + i + 1}</b>
+                </span>
               ))}
               {Array.from({ length: daysInMonth }, (_, i) => {
                 const day = i + 1;
@@ -498,6 +520,11 @@ export default function OverviewPage() {
                   </button>
                 );
               })}
+              {Array.from({ length: 42 - offset - daysInMonth }, (_, i) => (
+                <span key={`n${i}`} className="cal-day out" aria-hidden="true">
+                  <b>{i + 1}</b>
+                </span>
+              ))}
             </div>
 
             <footer className="cal-foot">
@@ -670,6 +697,8 @@ export default function OverviewPage() {
             </section>
           </div>
         </div>
+        <PlanSnapshot />
+        <SavingsTips />
       </div>
       <QuickAddFab onSaved={handleSaved} />
       {flight && (
