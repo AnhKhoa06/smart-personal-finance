@@ -111,6 +111,43 @@ function loadLevels(): [number, number] {
   return [100_000, 500_000];
 }
 
+function RangeToggle({
+  range,
+  onChange,
+}: {
+  range: "month" | "week";
+  onChange: (r: "month" | "week") => void;
+}) {
+  const isWeek = range === "week";
+  return (
+    <div
+      className={`rng${isWeek ? " week" : ""}`}
+      role="radiogroup"
+      aria-label="Khoảng thời gian"
+    >
+      <i className="rng-thumb" aria-hidden="true" />
+      <button
+        type="button"
+        role="radio"
+        aria-checked={!isWeek}
+        className={!isWeek ? "on" : ""}
+        onClick={() => onChange("month")}
+      >
+        Tháng
+      </button>
+      <button
+        type="button"
+        role="radio"
+        aria-checked={isWeek}
+        className={isWeek ? "on" : ""}
+        onClick={() => onChange("week")}
+      >
+        7 ngày
+      </button>
+    </div>
+  );
+}
+
 export default function OverviewPage() {
   const nav = useNavigate();
   const now = new Date();
@@ -401,7 +438,7 @@ export default function OverviewPage() {
   return (
     <>
       <div className="pg">
-        <section className="tx-sum">
+        <section className="tx-sum ov-tx-sum">
           <div className="tx-sc hero has-mascot">
             <div className="ov-hero-top">
               <button
@@ -436,6 +473,10 @@ export default function OverviewPage() {
             </strong>
             <small>{heroSub}</small>
             <BalanceMascot />
+          </div>
+          <div className="ov-mobile-period">
+            <span className="ov-mobile-period-label">Thu chi {periodLabel}</span>
+            <RangeToggle range={range} onChange={setRange} />
           </div>
           <div className="tx-sc">
             <span className="tx-sc-label inc">
@@ -621,36 +662,24 @@ export default function OverviewPage() {
           </section>
 
           <div className="ov-side">
-            <section className="pg-card ov-card">
+            <section className="pg-card ov-card ov-summary-card">
               <header className="ov-card-head">
                 <h2>Tóm tắt {periodLabel}</h2>
-                <div
-                  className={`rng${isWeek ? " week" : ""}`}
-                  role="radiogroup"
-                  aria-label="Khoảng thời gian"
-                >
-                  <i className="rng-thumb" aria-hidden="true" />
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={!isWeek}
-                    className={!isWeek ? "on" : ""}
-                    onClick={() => setRange("month")}
-                  >
-                    Tháng
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={isWeek}
-                    className={isWeek ? "on" : ""}
-                    onClick={() => setRange("week")}
-                  >
-                    7 ngày
-                  </button>
-                </div>
+                <RangeToggle range={range} onChange={setRange} />
               </header>
               <dl className="ov-stats">
+                <div className="ov-stat-mobile">
+                  <dt>Thu {periodLabel}</dt>
+                  <dd className="inc">
+                    <Money value={cur.inc} />
+                  </dd>
+                </div>
+                <div className="ov-stat-mobile">
+                  <dt>Chi {periodLabel}</dt>
+                  <dd className="exp">
+                    <Money value={cur.exp} />
+                  </dd>
+                </div>
                 <div>
                   <dt>Chi trung bình mỗi ngày</dt>
                   <dd>
@@ -688,7 +717,7 @@ export default function OverviewPage() {
               </dl>
             </section>
 
-            <section className="pg-card ov-card">
+            <section className="pg-card ov-card ov-day-card">
               <header className="ov-card-head">
                 <div>
                   <h2>{sel === today ? "Hôm nay" : dateVN(sel)}</h2>

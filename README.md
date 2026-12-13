@@ -12,8 +12,9 @@
 - **Giao dịch thu / chi (`Transactions`):** Thêm, sửa, xóa, lọc theo thời gian, danh mục, ví, từ khóa và xuất báo cáo Excel (`exceljs`).
 - **Tự động phân loại 3 tầng (`Classifier`):** Gợi ý và tự động gán danh mục dựa trên: (1) thói quen người dùng đã học (`learned`), (2) bộ từ khóa tiếng Việt dựng sẵn (`rule`), và (3) Google Gemini (`llm`).
 
-### 2. Tự động ghi nhận chi tiêu từ Ngân hàng (GPMPay Webhook + Realtime SSE)
-- **Webhook bảo mật (`POST /api/webhooks/gpmpay`):** Tiếp nhận biến động số dư tiền ra (`transferType: "out"`) từ ngân hàng (VD: MB Bank qua GPMPay Open API), xác thực chữ ký **`HMAC-SHA256`** (`X-GPMPay-Signature` trên `rawBody`, chống replay 300s) hoặc `Authorization` header, hỗ trợ gói tin kiểm tra kết nối (`test: true`) và chống ghi trùng bằng `externalId`.
+### 2. Tự động ghi nhận chi tiêu từ Ngân hàng (GPMPay OAuth2 + Webhook + Realtime SSE)
+- **Kết nối GPMPay 1 chạm (OAuth2 + PKCE):** Ngay trên trang **Ví**, người dùng có thể bấm **Kết nối GPMPay** để ủy quyền nhanh qua OAuth2 (`Authorization Code + PKCE`). Hệ thống sử dụng `@gpmpay/sdk` để tự động lấy tài khoản ngân hàng đã liên kết, tạo/cập nhật ví ngân hàng và tự động đăng ký Webhook `HMAC-SHA256` kèm `webhookSecret` riêng cho từng ví (không cần copy URL hay Secret thủ công).
+- **Webhook bảo mật (`POST /api/webhooks/gpmpay`):** Tiếp nhận biến động số dư tiền ra (`transferType: "out"`) từ ngân hàng (VD: MB Bank qua GPMPay Open API), xác thực chữ ký **`HMAC-SHA256`** (`X-GPMPay-Signature` trên `rawBody`, chống replay 300s) theo `webhookSecret` riêng của ví (hoặc fallback `GPMPAY_WEBHOOK_SECRET` trong `.env`), hỗ trợ gói tin kiểm tra kết nối (`test: true`) và chống ghi trùng bằng `externalId`.
 - **Cập nhật Realtime (Server-Sent Events):** Kết nối `GET /api/notifications/stream` đẩy sự kiện `bank_sync` ngay khi giao dịch vừa hoàn tất về trình duyệt — tự động cộng giao dịch, chạy hiệu ứng số tiền bay vào ô **Lịch tài chính (`CalFly`)**, cập nhật số dư ví, badge thông báo ở **Sidebar & Topbar**, và bật toast thông báo tức thì mà không cần tải lại trang.
 
 ### 3. Nhập liệu thông minh & Trợ lý AI
@@ -24,8 +25,9 @@
 ### 4. Ngân sách, Mục tiêu, Thông báo & Phân tích AI (`Insights`)
 - **Ngân sách (`Budgets`):** Đặt hạn mức chi tiêu theo tháng cho từng danh mục, theo dõi tiến độ ngay trên Sidebar và cảnh báo khi sắp chạm hoặc vượt ngân sách.
 - **Mục tiêu tiết kiệm (`Goals`):** Theo dõi tiến độ tích lũy theo hạn chót và số tiền cần góp mỗi tháng.
-- **Thông báo tập trung (`Notifications`):** Tổng hợp cảnh báo ngân sách, mục tiêu, bất thường chi tiêu và thông báo giao dịch tự động từ ngân hàng (luôn ưu tiên hiển thị mới nhất lên đầu ở cả Topbar, Sidebar badge và trang Thông báo).
+- **Thông báo tập trung (`Notifications`):** Chia thành 2 tab **Giao dịch** (biến động số dư đồng bộ từ ngân hàng) và **Nhắc nhở** (cảnh báo ngân sách, mục tiêu, bất thường chi tiêu kèm nút **Giải thích & đánh giá bất thường bằng AI**) ở cả trang Thông báo lẫn popup trên Topbar.
 - **Gợi ý tiết kiệm & Phát hiện bất thường (`Anomaly Detection`):** Tính mức chi trung bình 3 tháng gần nhất, đề xuất mức cắt giảm hợp lý (5%–30%) và tích hợp Gemini AI phân tích chi tiêu bất thường.
+- **Giao diện Responsive (Desktop & Mobile):** Hỗ trợ đầy đủ trên điện thoại (sidebar dạng ngăn kéo chạm vùng trống để đóng, popup thông báo/chatbot/modal và các bảng công cụ tự co giãn theo màn hình nhỏ).
 
 ### 5. Xác thực & Bảo mật
 - Đăng ký / đăng nhập bằng Email & Mật khẩu (mã hóa `bcrypt`) hoặc **Google OAuth** (`google-auth-library`).
@@ -40,7 +42,7 @@
 | **Frontend** | React 19, TypeScript, Vite 8, React Router 7, React Icons, ExcelJS, Web Speech API |
 | **Backend** | NestJS, TypeScript, TypeORM, PostgreSQL (`pg`), Class Validator, RxJS (SSE) |
 | **Xác thực** | JWT (`@nestjs/jwt`), `bcrypt`, `cookie-parser`, Google Auth Library |
-| **Ngân hàng & Realtime** | GPMPay Open API Webhook (`HMAC-SHA256`), Server-Sent Events (`EventSource`), Cloudflare Tunnel (`cloudflared` khi test local) |
+| **Ngân hàng & Realtime** | `@gpmpay/sdk` (OAuth2 + PKCE, Webhook `HMAC-SHA256`), Server-Sent Events (`EventSource`), Cloudflare Tunnel (`cloudflared` khi test local) |
 | **AI** | Google Gemini API (Chatbot, phân tích giọng nói, quét hóa đơn Vision, phân loại giao dịch, nhận xét tiết kiệm & bất thường) |
 
 ---
@@ -65,7 +67,8 @@ finance-management/
 │   │   ├── transfers/        # Chuyển khoản giữa các ví
 │   │   ├── users/            # Thông tin người dùng
 │   │   ├── wallets/          # Quản lý ví tiền & liên kết ngân hàng
-│   │   └── webhooks/         # Nhận webhook GPMPay & xác thực HMAC-SHA256
+│   │   └── webhooks/         # GPMPay OAuth2, đăng ký & xác thực Webhook HMAC-SHA256
+│   ├── benchmark/            # Script benchmark đa model LLM quét ảnh hóa đơn
 │   ├── .env.example
 │   └── package.json
 ├── frontend/                 # React + Vite SPA
@@ -122,14 +125,27 @@ npm run dev
 
 Frontend mặc định chạy tại `http://localhost:5173` (đã cấu hình proxy `/api` sang backend `localhost:3000`).
 
-### 3. Test Webhook GPMPay trên máy local (tùy chọn)
+### 3. Cấu hình GPMPay OAuth2 & Webhook trên máy local (tùy chọn)
 
 1. Mở một terminal khác chạy **Cloudflare Tunnel** trỏ tới cổng backend:
    ```powershell
    cloudflared tunnel --url http://localhost:3000
    ```
-2. Copy URL `https://...trycloudflare.com` vừa tạo, ghép thêm `/api/webhooks/gpmpay` rồi dán vào phần cấu hình Webhook trên **GPMPay** (chọn chế độ xác thực `HMAC signed`, Secret khớp với `GPMPAY_WEBHOOK_SECRET` trong `backend/.env`, loại giao dịch `Giao dịch ra (ghi nợ)`).
-3. Vào trang **Ví** trên app, chỉnh sửa ví **Ngân hàng** để gắn mã ngân hàng + số tài khoản và bật **`Tự động: BẬT`**.
+2. **Cách khuyến nghị (Kết nối 1 chạm qua OAuth2 cho mọi người dùng):**
+   - Vào **GPMPay → Tích hợp → OAuth Apps → Tạo OAuth App** (loại `Confidential`, Redirect URI `http://localhost:3000/api/webhooks/gpmpay/oauth/callback`, scope `bank-accounts:read` và `webhooks:manage`).
+   - Điền `GPMPAY_CLIENT_ID`, `GPMPAY_CLIENT_SECRET`, `GPMPAY_REDIRECT_URI` và `GPMPAY_WEBHOOK_URL=https://<tunnel>.trycloudflare.com/api/webhooks/gpmpay` vào `backend/.env`.
+   - Khi triển khai lên VPS có tên miền HTTPS cố định, chỉ cần đổi `GPMPAY_REDIRECT_URI` và `GPMPAY_WEBHOOK_URL` sang domain của VPS (không cần chạy `cloudflared`).
+   - Trên web, vào trang **Ví → Kết nối GPMPay → Kết nối GPMPay ngay** để tự động đồng bộ ví ngân hàng và tạo webhook.
+3. **Cách thủ công (dùng 1 tài khoản cá nhân):** Dán `https://<tunnel>.trycloudflare.com/api/webhooks/gpmpay` vào mục Webhook trên GPMPay với secret khớp `GPMPAY_WEBHOOK_SECRET` trong `backend/.env`, sau đó gắn số tài khoản vào ví Ngân hàng và bật **`Tự động: BẬT`**.
+
+### 4. Benchmark quét ảnh hóa đơn (tùy chọn)
+
+Thư mục `backend/benchmark/` dùng để so sánh độ chính xác và tốc độ giữa các model Vision LLM (Gemini, Groq, OpenRouter) trên nhiều điều kiện ảnh hóa đơn (`clear`, `blurry`, `wrinkled`, `stamped`, `handwritten`...). Xem chi tiết trong `backend/benchmark/README.md`:
+
+```bash
+cd backend
+node benchmark/run.mjs
+```
 
 ---
 

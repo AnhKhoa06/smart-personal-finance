@@ -50,6 +50,16 @@ export class Wallet {
   @Column({ name: 'auto_sync_enabled', type: 'boolean', default: false })
   autoSyncEnabled: boolean;
 
+  /** Secret HMAC riêng của ví (tạo tự động khi kết nối GPMPay OAuth2). */
+  @Column({
+    name: 'webhook_secret',
+    type: 'varchar',
+    length: 128,
+    nullable: true,
+    select: false,
+  })
+  webhookSecret: string | null;
+
   /** Số dư hiện tại. Khi tạo ví, đây chính là số dư ban đầu người dùng nhập. */
   @Column({
     type: 'decimal',

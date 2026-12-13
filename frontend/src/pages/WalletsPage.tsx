@@ -4,7 +4,9 @@ import type { IconType } from "react-icons";
 import {
   LuArrowLeftRight,
   LuBanknote,
+  LuExternalLink,
   LuLandmark,
+  LuLink,
   LuPencil,
   LuPlus,
   LuSmartphone,
@@ -14,7 +16,9 @@ import type { WalletType } from "../api/auth";
 import {
   createWallet,
   deleteWallet,
+  getGpmPayOAuthStatus,
   getWallets,
+  startGpmPayOAuth,
   updateWallet,
 } from "../api/finance";
 import type { Wallet, WalletList } from "../api/finance";
@@ -202,12 +206,109 @@ function WalletModal({
   );
 }
 
+function GpmPayConnectModal({ onClose }: { onClose: () => void }) {
+  const [configured, setConfigured] = useState<boolean | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    void getGpmPayOAuthStatus()
+      .then((res) => setConfigured(res.configured))
+      .catch(() => setConfigured(false));
+  }, []);
+
+  async function handleConnect() {
+    setError("");
+    setConnecting(true);
+    try {
+      const { consentUrl } = await startGpmPayOAuth();
+      window.location.href = consentUrl;
+    } catch (e) {
+      setError(errMsg(e));
+      setConnecting(false);
+    }
+  }
+
+  return (
+    <Modal title="Kết nối đồng bộ ngân hàng (GPMPay)" onClose={onClose}>
+      <div className="pg-form">
+        {error && (
+          <p className="pg-error" role="alert">
+            {error}
+          </p>
+        )}
+        <p className="pg-muted" style={{ marginTop: 0 }}>
+          Tự động ghi nhận chi tiêu, trừ số dư ví và hiện thông báo realtime mỗi
+          khi bạn chuyển tiền ra từ MB Bank (hoặc ngân hàng hỗ trợ).
+        </p>
+
+        <ol
+          style={{
+            margin: "4px 0 8px",
+            paddingLeft: "20px",
+            display: "grid",
+            gap: "10px",
+            fontSize: "14px",
+            lineHeight: 1.5,
+          }}
+        >
+          <li>
+            <strong>Đăng ký &amp; liên kết MB Bank trên GPMPay:</strong> Nếu bạn
+            chưa có tài khoản GPMPay, bấm nút <em>Mở GPMPay</em> bên dưới để
+            đăng ký và liên kết tài khoản ngân hàng (xác thực OTP chính chủ).
+          </li>
+          <li>
+            <strong>Ủy quyền 1 chạm:</strong> Quay lại đây và bấm{" "}
+            <em>Kết nối GPMPay ngay</em>, sau đó bấm <strong>Cho phép</strong>{" "}
+            trên màn hình GPMPay.
+          </li>
+          <li>
+            <strong>Hoàn tất tự động:</strong> Hệ thống sẽ tự lấy số tài khoản
+            ngân hàng của bạn để tạo ví và cài đặt Webhook — không cần copy URL
+            hay API Key thủ công.
+          </li>
+        </ol>
+
+        {configured === false && (
+          <p className="pg-muted" role="status">
+            Server chưa cấu hình <code>GPMPAY_CLIENT_ID</code> /{" "}
+            <code>GPMPAY_CLIENT_SECRET</code>. Nếu bạn là quản trị viên, hãy
+            tạo OAuth App trên GPMPay và thêm vào <code>backend/.env</code>.
+          </p>
+        )}
+
+        <div className="pg-form-foot" style={{ flexWrap: "wrap", gap: "8px" }}>
+          <a
+            href="https://app.gpmpay.com"
+            target="_blank"
+            rel="noreferrer"
+            className="pg-btn"
+            style={{ textDecoration: "none" }}
+          >
+            <LuExternalLink size={15} /> Mở GPMPay
+          </a>
+          <button
+            type="button"
+            className="pg-btn primary"
+            onClick={() => void handleConnect()}
+            disabled={connecting || configured === false}
+          >
+            <LuLink size={15} />
+            {connecting ? "Đang chuyển hướng..." : "Kết nối GPMPay ngay"}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 export default function WalletsPage() {
   const toast = useToast();
   const [data, setData] = useState<WalletList | null>(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<Wallet | "new" | null>(null);
   const [transfer, setTransfer] = useState(false);
+  const [showGpmPay, setShowGpmPay] = useState(false);
   const [hidden] = useHideBalance();
 
   const load = useCallback(async () => {
@@ -225,6 +326,44 @@ export default function WalletsPage() {
     window.addEventListener("finance:changed", onChanged);
     return () => window.removeEventListener("finance:changed", onChanged);
   }, [load]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const gpm = params.get("gpmpay");
+    if (!gpm) return;
+
+    const count = Number(params.get("count") ?? "0");
+    const reason = params.get("reason") ?? "";
+
+    if (gpm === "connected") {
+      toast.success(
+        `Đã kết nối GPMPay và đồng bộ ${count || 1} tài khoản ngân hàng!`,
+      );
+      void load();
+    } else if (gpm === "partial") {
+      toast.info(
+        `Đã lưu ${count || 1} ví ngân hàng, nhưng chưa đăng ký được Webhook tự động (kiểm tra GPMPAY_WEBHOOK_URL).`,
+      );
+      void load();
+    } else if (gpm === "empty") {
+      toast.info(
+        "Tài khoản GPMPay của bạn chưa có tài khoản ngân hàng nào đang hoạt động.",
+      );
+    } else if (gpm === "error") {
+      toast.error(
+        reason === "access_denied"
+          ? "Bạn đã hủy kết nối GPMPay."
+          : `Kết nối GPMPay thất bại (${reason || "lỗi không rõ"}).`,
+      );
+    }
+
+    params.delete("gpmpay");
+    params.delete("count");
+    params.delete("reason");
+    const nextSearch = params.toString();
+    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`;
+    window.history.replaceState({}, "", nextUrl);
+  }, [load, toast]);
 
   async function remove(w: Wallet) {
     if (!window.confirm(`Xóa ví "${w.name}"?`)) return;
@@ -312,6 +451,13 @@ export default function WalletsPage() {
         <section className="wc-wrap">
           <header className="wc-head">
             <h2>Danh sách ví</h2>
+            <button
+              type="button"
+              className="pg-btn lift"
+              onClick={() => setShowGpmPay(true)}
+            >
+              <LuLink size={15} /> Kết nối GPMPay
+            </button>
           </header>
 
           {!data ? (
@@ -430,6 +576,9 @@ export default function WalletsPage() {
             void load();
           }}
         />
+      )}
+      {showGpmPay && (
+        <GpmPayConnectModal onClose={() => setShowGpmPay(false)} />
       )}
     </div>
   );

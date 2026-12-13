@@ -24,6 +24,9 @@ export default function Topbar({ title, open, onToggle }: Props) {
   const nav = useNavigate();
   const [menu, setMenu] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [notifTab, setNotifTab] = useState<"transactions" | "reminders">(
+    "transactions",
+  );
   const [notifs, setNotifs] = useState<AppNotification[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -204,44 +207,74 @@ export default function Topbar({ title, open, onToggle }: Props) {
             )}
           </button>
 
-          {notifOpen && (
-            <div className="menu notif-menu" role="menu">
-              <div className="notif-head">
-                <strong>Thông báo</strong>
-                <span>{notifs.length} mục</span>
-              </div>
-              {notifs.length === 0 ? (
-                <p className="notif-empty">Không có cảnh báo nào.</p>
-              ) : (
-                <div className="notif-list">
-                  {notifs.slice(0, 5).map((n) => (
-                    <Link
-                      key={n.id}
-                      to={n.link}
-                      className="notif-item"
-                      onClick={() => setNotifOpen(false)}
-                    >
-                      <span
-                        className={`notif-dot ${n.severity}`}
-                        aria-hidden="true"
-                      />
-                      <span className="notif-txt">
-                        <strong>{n.title}</strong>
-                        <small>{n.message}</small>
-                      </span>
-                    </Link>
-                  ))}
+          {notifOpen && (() => {
+            const txNotifs = notifs.filter((n) => n.type === "bank_sync");
+            const reminderNotifs = notifs.filter((n) => n.type !== "bank_sync");
+            const shownNotifs =
+              notifTab === "transactions" ? txNotifs : reminderNotifs;
+            return (
+              <div className="menu notif-menu" role="menu">
+                <div className="notif-head">
+                  <strong>Thông báo</strong>
+                  <span>{notifs.length} mục</span>
                 </div>
-              )}
-              <Link
-                to="/notifications"
-                className="notif-all"
-                onClick={() => setNotifOpen(false)}
-              >
-                Xem tất cả thông báo
-              </Link>
-            </div>
-          )}
+                <div className="notif-tabs" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={notifTab === "transactions"}
+                    className={`notif-tab${notifTab === "transactions" ? " on" : ""}`}
+                    onClick={() => setNotifTab("transactions")}
+                  >
+                    Giao dịch <em>{txNotifs.length}</em>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={notifTab === "reminders"}
+                    className={`notif-tab${notifTab === "reminders" ? " on" : ""}`}
+                    onClick={() => setNotifTab("reminders")}
+                  >
+                    Nhắc nhở <em>{reminderNotifs.length}</em>
+                  </button>
+                </div>
+                {shownNotifs.length === 0 ? (
+                  <p className="notif-empty">
+                    {notifTab === "transactions"
+                      ? "Chưa có giao dịch tự động nào."
+                      : "Không có nhắc nhở nào."}
+                  </p>
+                ) : (
+                  <div className="notif-list">
+                    {shownNotifs.slice(0, 5).map((n) => (
+                      <Link
+                        key={n.id}
+                        to={n.link}
+                        className="notif-item"
+                        onClick={() => setNotifOpen(false)}
+                      >
+                        <span
+                          className={`notif-dot ${n.severity}`}
+                          aria-hidden="true"
+                        />
+                        <span className="notif-txt">
+                          <strong>{n.title}</strong>
+                          <small>{n.message}</small>
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                <Link
+                  to="/notifications"
+                  className="notif-all"
+                  onClick={() => setNotifOpen(false)}
+                >
+                  Xem tất cả thông báo
+                </Link>
+              </div>
+            );
+          })()}
         </div>
 
         <ThemeToggle />

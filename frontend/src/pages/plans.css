@@ -349,6 +349,17 @@
 }
 
 /* ---------- Thông báo ---------- */
+.nt-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.nt-ai-btn {
+  margin-left: auto;
+}
 .nt-list {
   display: flex;
   flex-direction: column;
@@ -410,7 +421,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+}
+.sn-title {
+  min-width: 0;
+  flex: 1;
 }
 .sn-head h2 {
   margin: 0;
@@ -446,6 +461,14 @@
 .sn-head .pg-btn:hover,
 .sn-head .pg-btn:focus-visible {
   text-decoration: none;
+}
+
+@media (max-width: 560px) {
+  .sn-head .pg-btn {
+    height: 34px;
+    padding: 0 11px;
+    font-size: 13px;
+  }
 }
 
 /* ---------- Danh mục ---------- */
@@ -1632,7 +1655,16 @@
 .ai-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  height: auto;
+  min-height: 38px;
+  padding: 8px 14px;
+  line-height: 1.35;
+  text-align: center;
+}
+.ai-btn svg {
+  flex-shrink: 0;
 }
 .ai-box {
   padding: 14px 16px;
@@ -1724,4 +1756,47 @@
 .ai-badge.ok {
   color: #0f766e;
   background: color-mix(in srgb, #14b8a6 16%, transparent);
+}
+
+@media (max-width: 600px) {
+  .nt-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .nt-toolbar .ct-tabs {
+    width: 100%;
+  }
+  .nt-toolbar .ct-tab {
+    min-width: 0;
+    padding: 0 10px;
+  }
+  .nt-ai-btn {
+    margin-left: 0;
+    width: 100%;
+    justify-content: center;
+  }
+  .nt {
+    padding: 14px;
+    gap: 12px;
+  }
+  .pl-snap,
+  .bd-grid,
+  .gl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ct-tools {
+    flex-wrap: wrap;
+  }
+  .ct-tools .ct-tabs,
+  .ct-tools .ct-search {
+    width: 100%;
+  }
+  .ct-tools .ct-tab {
+    min-width: 0;
+  }
+  .ct-tools .ct-sort,
+  .ct-tools .ct-new {
+    flex: 1 1 130px;
+    justify-content: center;
+  }
 }

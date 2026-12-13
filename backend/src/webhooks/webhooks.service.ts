@@ -74,16 +74,64 @@ export class WebhooksService {
     this.gpmSecret = config.get<string>('GPMPAY_WEBHOOK_SECRET')?.trim() || undefined;
   }
 
+  private async collectCandidateSecrets(
+    rawBody: string,
+    walletIdParam?: string,
+  ): Promise<string[]> {
+    const secrets: string[] = [];
+
+    const parsedWalletId = walletIdParam ? Number(walletIdParam) : NaN;
+    if (Number.isInteger(parsedWalletId) && parsedWalletId > 0) {
+      const wallet = await this.walletsRepo
+        .createQueryBuilder('w')
+        .addSelect('w.webhookSecret')
+        .where('w.id = :id', { id: parsedWalletId })
+        .getOne();
+      if (wallet?.webhookSecret) {
+        secrets.push(wallet.webhookSecret);
+      }
+    } else {
+      try {
+        const parsed = JSON.parse(rawBody) as { accountNumber?: unknown };
+        const accountNumber =
+          typeof parsed.accountNumber === 'string'
+            ? parsed.accountNumber.trim().replace(/\s+/g, '')
+            : '';
+        if (accountNumber) {
+          const wallets = await this.walletsRepo
+            .createQueryBuilder('w')
+            .addSelect('w.webhookSecret')
+            .where('w.type = :type', { type: 'bank' })
+            .andWhere('w.bankAccountNumber = :accountNumber', { accountNumber })
+            .getMany();
+          for (const w of wallets) {
+            if (w.webhookSecret) secrets.push(w.webhookSecret);
+          }
+        }
+      } catch {
+        // Bỏ qua nếu rawBody không phải JSON hợp lệ
+      }
+    }
+
+    if (this.gpmSecret) {
+      secrets.push(this.gpmSecret);
+    }
+
+    return [...new Set(secrets)];
+  }
+
   /**
    * Xác thực chữ ký HMAC-SHA256 (X-GPMPay-Signature: t=...,v1=...)
    * hoặc API KEY (Authorization: <secret>) theo tài liệu GPMPay.
    */
-  verifyGpmPayRequest(
+  async verifyGpmPayRequest(
     rawBody: string,
     signatureHeader?: string,
     authHeader?: string,
+    walletIdParam?: string,
   ) {
-    if (!this.gpmSecret) {
+    const secrets = await this.collectCandidateSecrets(rawBody, walletIdParam);
+    if (secrets.length === 0) {
       throw new ServiceUnavailableException(
         'GPMPAY_WEBHOOK_SECRET chưa được cấu hình trên server',
       );
@@ -104,24 +152,29 @@ export class WebhooksService {
       if (Math.abs(Date.now() / 1000 - t) > 300) {
         throw new UnauthorizedException('Chữ ký webhook đã quá hạn');
       }
-      const expected = crypto
-        .createHmac('sha256', this.gpmSecret)
-        .update(`${t}.${rawBody}`)
-        .digest('hex');
-
-      const expectedBuf = Buffer.from(expected, 'hex');
       const actualBuf = Buffer.from(v1, 'hex');
-      if (
-        expectedBuf.length === 0 ||
-        expectedBuf.length !== actualBuf.length ||
-        !crypto.timingSafeEqual(expectedBuf, actualBuf)
-      ) {
+      const matched = secrets.some((secret) => {
+        const expected = crypto
+          .createHmac('sha256', secret)
+          .update(`${t}.${rawBody}`)
+          .digest('hex');
+        const expectedBuf = Buffer.from(expected, 'hex');
+        return (
+          expectedBuf.length > 0 &&
+          expectedBuf.length === actualBuf.length &&
+          crypto.timingSafeEqual(expectedBuf, actualBuf)
+        );
+      });
+      if (!matched) {
         throw new UnauthorizedException('Chữ ký HMAC webhook không khớp');
       }
       return;
     }
 
-    if (authHeader && safeEqualText(authHeader.trim(), this.gpmSecret)) {
+    if (
+      authHeader &&
+      secrets.some((secret) => safeEqualText(authHeader.trim(), secret))
+    ) {
       return;
     }
 

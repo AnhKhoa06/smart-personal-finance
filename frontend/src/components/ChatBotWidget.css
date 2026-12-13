@@ -391,6 +391,14 @@
     width: 52px;
     padding: 0;
     justify-content: center;
-    right: 90px;
+    right: 82px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .cb-panel {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    height: min(560px, calc(100dvh - 80px));
   }
 }

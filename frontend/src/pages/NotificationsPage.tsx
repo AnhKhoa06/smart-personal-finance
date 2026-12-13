@@ -20,6 +20,7 @@ import "./plans.css";
 export default function NotificationsPage() {
   const toast = useToast();
   const [items, setItems] = useState<AppNotification[] | null>(null);
+  const [tab, setTab] = useState<"transactions" | "reminders">("transactions");
   const [error, setError] = useState("");
   const [ai, setAi] = useState<AnomalyAiResponse | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
@@ -35,9 +36,11 @@ export default function NotificationsPage() {
     return () => window.removeEventListener("finance:changed", load);
   }, []);
 
-  const hasAnomalies = Boolean(
-    items?.some((n) => n.type.startsWith("anomaly")),
-  );
+  const txItems = (items ?? []).filter((n) => n.type === "bank_sync");
+  const reminderItems = (items ?? []).filter((n) => n.type !== "bank_sync");
+  const visibleItems = tab === "transactions" ? txItems : reminderItems;
+
+  const hasAnomalies = reminderItems.some((n) => n.type.startsWith("anomaly"));
 
   async function runAi(refresh = false) {
     setAiBusy(true);
@@ -66,55 +69,92 @@ export default function NotificationsPage() {
         </p>
       )}
 
-      {hasAnomalies && (
+      <div className="nt-toolbar">
+        <div
+          className="ct-tabs"
+          data-tab={tab === "reminders" ? "income" : "expense"}
+          role="tablist"
+          aria-label="Phân loại thông báo"
+        >
+          <span className="ct-thumb" aria-hidden="true" />
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "transactions"}
+            className={`ct-tab${tab === "transactions" ? " on" : ""}`}
+            onClick={() => setTab("transactions")}
+          >
+            Giao dịch <em>{txItems.length}</em>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "reminders"}
+            className={`ct-tab${tab === "reminders" ? " on" : ""}`}
+            onClick={() => setTab("reminders")}
+          >
+            Nhắc nhở <em>{reminderItems.length}</em>
+          </button>
+        </div>
+
+        {tab === "reminders" && hasAnomalies && (!ai || !ai.available) && (
+          <button
+            type="button"
+            className="pg-btn ai-btn nt-ai-btn"
+            onClick={() => void runAi(false)}
+            disabled={aiBusy}
+          >
+            <LuSparkles size={16} aria-hidden="true" />
+            {aiBusy
+              ? "Đang phân tích nguyên nhân..."
+              : "Giải thích & đánh giá bất thường bằng AI"}
+          </button>
+        )}
+      </div>
+
+      {tab === "reminders" && hasAnomalies && ai?.available && (
         <div className="ai-bar">
-          {!ai || !ai.available ? (
-            <button
-              type="button"
-              className="pg-btn ai-btn"
-              onClick={() => void runAi(false)}
-              disabled={aiBusy}
-            >
-              <LuSparkles size={16} aria-hidden="true" />
-              {aiBusy
-                ? "Đang phân tích nguyên nhân..."
-                : "Giải thích & đánh giá bất thường bằng AI"}
-            </button>
-          ) : (
-            <div className="pg-card ai-box nt-ai-overview">
-              <div className="ai-box-head">
-                <strong>
-                  <LuSparkles size={15} aria-hidden="true" /> Đánh giá bất thường
-                  từ AI
-                </strong>
-                <button
-                  type="button"
-                  className="ai-refresh"
-                  onClick={() => void runAi(true)}
-                  disabled={aiBusy}
-                >
-                  <LuRefreshCw size={13} aria-hidden="true" />
-                  {aiBusy ? "Đang cập nhật..." : "Phân tích lại"}
-                </button>
-              </div>
-              <p className="ai-summary">{ai.overview}</p>
+          <div className="pg-card ai-box nt-ai-overview">
+            <div className="ai-box-head">
+              <strong>
+                <LuSparkles size={15} aria-hidden="true" /> Đánh giá bất thường
+                từ AI
+              </strong>
+              <button
+                type="button"
+                className="ai-refresh"
+                onClick={() => void runAi(true)}
+                disabled={aiBusy}
+              >
+                <LuRefreshCw size={13} aria-hidden="true" />
+                {aiBusy ? "Đang cập nhật..." : "Phân tích lại"}
+              </button>
             </div>
-          )}
+            <p className="ai-summary">{ai.overview}</p>
+          </div>
         </div>
       )}
 
       <section className="pg-card">
         {!items ? (
           <p className="pg-empty">Đang tải...</p>
-        ) : items.length === 0 ? (
+        ) : visibleItems.length === 0 ? (
           <EmptyState
-            icon={LuCircleCheck}
-            title="Mọi thứ đang ổn"
-            text="Hiện không có ngân sách nào sắp hết hay mục tiêu nào sắp đến hạn. Cảnh báo sẽ xuất hiện ở đây khi cần."
+            icon={tab === "transactions" ? LuLandmark : LuCircleCheck}
+            title={
+              tab === "transactions"
+                ? "Chưa có thông báo giao dịch"
+                : "Mọi thứ đang ổn"
+            }
+            text={
+              tab === "transactions"
+                ? "Các giao dịch tự động ghi nhận từ ngân hàng (GPMPay) sẽ xuất hiện tại đây."
+                : "Hiện không có ngân sách nào sắp hết hay mục tiêu nào sắp đến hạn. Cảnh báo sẽ xuất hiện ở đây khi cần."
+            }
           />
         ) : (
           <div className="nt-list">
-            {items.map((n) => {
+            {visibleItems.map((n) => {
               const Icon =
                 n.type === "bank_sync"
                   ? LuLandmark

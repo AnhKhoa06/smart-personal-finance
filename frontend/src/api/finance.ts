@@ -109,6 +109,16 @@ export const updateWallet = (
 export const deleteWallet = (id: number) =>
   http<void>(`/wallets/${id}`, { method: "DELETE" });
 
+export const getGpmPayOAuthStatus = () =>
+  http<{ configured: boolean; webhookUrl: string | null }>(
+    "/webhooks/gpmpay/oauth/status",
+  );
+
+export const startGpmPayOAuth = () =>
+  http<{ consentUrl: string }>("/webhooks/gpmpay/oauth/start", {
+    method: "POST",
+  });
+
 export const getCategories = () => http<Category[]>("/categories");
 
 export function getTransactions(f: TxFilters) {

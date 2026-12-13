@@ -1,0 +1,72 @@
+{
+  "categories": {
+    "expense": [
+      "Ăn uống",
+      "Di chuyển",
+      "Mua sắm",
+      "Hóa đơn & Tiện ích",
+      "Giải trí",
+      "Sức khỏe",
+      "Giáo dục",
+      "Khác"
+    ],
+    "income": ["Lương", "Thưởng", "Đầu tư", "Khác"]
+  },
+  "cases": [
+    {
+      "file": "clear_01.jpg",
+      "condition": "clear",
+      "expected": {
+        "recognized": true,
+        "type": "expense",
+        "amount": 225000,
+        "date": "2019-03-29",
+        "categoryName": "Ăn uống"
+      }
+    },
+    {
+      "file": "blurry_01.jpg",
+      "condition": "blurry",
+      "expected": {
+        "recognized": true,
+        "type": "expense",
+        "amount": 326000,
+        "date": "2017-01-03",
+        "categoryName": "Ăn uống"
+      }
+    },
+    {
+      "file": "wrinkled_01.jpg",
+      "condition": "wrinkled",
+      "expected": {
+        "recognized": true,
+        "type": "expense",
+        "amount": 328000,
+        "date": "2026-12-12",
+        "categoryName": "Ăn uống"
+      }
+    },
+    {
+      "file": "stamped_01.jpg",
+      "condition": "stamped",
+      "expected": {
+        "recognized": true,
+        "type": "expense",
+        "amount": 870000,
+        "date": null,
+        "categoryName": "Ăn uống"
+      }
+    },
+    {
+      "file": "handwritten_01.jpg",
+      "condition": "handwritten",
+      "expected": {
+        "recognized": true,
+        "type": "expense",
+        "amount": 1380000,
+        "date": null,
+        "categoryName": "Ăn uống"
+      }
+    }
+  ]
+}
