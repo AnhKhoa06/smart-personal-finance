@@ -3,6 +3,7 @@
   --pl-brand: var(--accent, var(--primary, #2f7a58));
   --pl-warn: #b9770e;
   --pl-bad: #c2412d;
+  --pl-line: var(--line, rgba(0, 0, 0, 0.1));
   --pl-line: color-mix(in srgb, currentColor 10%, transparent);
   display: flex;
   flex-direction: column;
@@ -382,6 +383,7 @@
   height: 40px;
   border-radius: 12px;
   color: var(--pl-color);
+  background: var(--surface-2);
   background: color-mix(in srgb, var(--pl-color) 13%, transparent);
 }
 .nt strong {

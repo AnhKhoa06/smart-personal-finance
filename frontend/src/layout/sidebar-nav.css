@@ -66,14 +66,17 @@
   pointer-events: none;
 }
 .sb-ghost {
+  background: rgba(47, 125, 91, 0.1);
   background: color-mix(in srgb, var(--primary) 9%, transparent);
 }
 .sb-pill {
+  background: var(--primary);
   background: linear-gradient(
     135deg,
     var(--primary),
     color-mix(in srgb, var(--primary) 70%, #000)
   );
+  box-shadow: 0 8px 14px -8px rgba(31, 107, 74, 0.55);
   box-shadow: 0 8px 14px -8px
     color-mix(in srgb, var(--primary) 70%, transparent);
 }

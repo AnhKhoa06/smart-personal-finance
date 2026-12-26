@@ -340,14 +340,16 @@
 /* ---------- Responsive ---------- */
 @media (max-width: 960px) {
   .auth {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: 8px;
+    overflow-x: hidden;
   }
   .auth-art {
     display: none;
   }
   .auth-form-side {
     padding: 20px;
+    min-height: calc(100vh - 16px);
     min-height: calc(100dvh - 16px);
   }
 }

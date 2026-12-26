@@ -158,6 +158,7 @@
 }
 
 .cb-body::-webkit-scrollbar-thumb {
+  background: var(--primary);
   background: color-mix(in srgb, var(--primary) 65%, transparent);
   border-radius: 999px;
 }
