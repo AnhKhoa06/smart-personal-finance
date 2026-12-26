@@ -1,0 +1,20 @@
+{$DOMAIN} {
+	# Kênh SSE realtime: không nén và tắt buffer để đẩy biến động GPMPay tức thì
+	handle /api/notifications/stream* {
+		reverse_proxy backend:3000 {
+			flush_interval -1
+		}
+	}
+
+	# Toàn bộ REST API & GPMPay Webhook
+	handle /api/* {
+		encode zstd gzip
+		reverse_proxy backend:3000
+	}
+
+	# Giao diện React SPA
+	handle {
+		encode zstd gzip
+		reverse_proxy frontend:80
+	}
+}

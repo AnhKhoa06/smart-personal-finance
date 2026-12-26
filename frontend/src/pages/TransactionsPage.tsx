@@ -29,7 +29,7 @@ import TransactionModal from "../components/TransactionModal";
 import { useToast } from "../components/toastContext";
 import { dateVN, errMsg, todayISO } from "../utils/format";
 import "./pages.css";
-import { categoryIcon } from "../utils/categoryIcon";
+import { categoryIcon, categoryIconStyle } from "../utils/categoryIcon";
 import { useSearchParams } from "react-router-dom";
 import { useHideBalance } from "../utils/hideBalance";
 import VoiceModal from "../components/VoiceModal";
@@ -358,7 +358,11 @@ export default function TransactionsPage() {
                   return (
                     <div className="tx-line" key={t.id}>
                       <div className="tx-who">
-                        <span className="tx-ico" aria-hidden="true">
+                        <span
+                          className="tx-ico colored"
+                          style={categoryIconStyle(t.category.name, t.type)}
+                          aria-hidden="true"
+                        >
                           <Icon size={20} />
                         </span>
                         <strong>{t.description || t.category.name}</strong>

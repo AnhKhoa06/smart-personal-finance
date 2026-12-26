@@ -27,7 +27,7 @@ import type {
 } from "../api/finance";
 import Modal from "../components/Modal";
 import { useToast } from "../components/toastContext";
-import { categoryIcon } from "../utils/categoryIcon";
+import { categoryIcon, categoryIconStyle } from "../utils/categoryIcon";
 import { errMsg } from "../utils/format";
 import "./pages.css";
 import "./plans.css";
@@ -438,7 +438,11 @@ export default function CategoriesPage() {
                   onKeyDown={(e) => onCardKey(e, c)}
                 >
                   <div className="ct-who">
-                    <span className="tx-ico" aria-hidden="true">
+                    <span
+                      className="tx-ico colored"
+                      style={categoryIconStyle(c.name, c.type)}
+                      aria-hidden="true"
+                    >
                       <Icon size={20} />
                     </span>
                     <strong>{c.name}</strong>

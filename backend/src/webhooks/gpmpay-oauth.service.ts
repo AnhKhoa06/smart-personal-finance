@@ -69,7 +69,12 @@ export class GpmPayOAuthService {
 
   private resolveWebhookBaseUrl(): string | null {
     if (this.webhookUrl) {
-      return this.webhookUrl.replace(/\/+$/, '');
+      try {
+        const u = new URL(this.webhookUrl);
+        return `${u.origin}${u.pathname}`.replace(/\/+$/, '');
+      } catch {
+        return this.webhookUrl.split('?')[0].replace(/\/+$/, '');
+      }
     }
     if (this.redirectUri) {
       try {

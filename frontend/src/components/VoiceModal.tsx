@@ -12,7 +12,7 @@ import {
 } from "react-icons/lu";
 import { createTransaction, parseTransactionText } from "../api/finance";
 import type { Category, SavedTx, Wallet } from "../api/finance";
-import { categoryIcon } from "../utils/categoryIcon";
+import { categoryColor, categoryIcon } from "../utils/categoryIcon";
 import { errMsg, money } from "../utils/format";
 import { speechSupported, useSpeech } from "../utils/useSpeech";
 import { dateLabel, parseVoice } from "../utils/voiceParser";
@@ -49,6 +49,7 @@ function CategoryBadgeIcon({
 }) {
   return createElement(categoryIcon(name, type), {
     size: 16,
+    color: categoryColor(name, type),
     "aria-hidden": true,
   });
 }

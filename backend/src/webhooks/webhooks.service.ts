@@ -181,12 +181,13 @@ export class WebhooksService {
     throw new UnauthorizedException('Thiếu hoặc sai thông tin xác thực webhook');
   }
 
-  private async pickExpenseCategoryId(
+  private async pickCategoryId(
     userId: number,
     description: string,
+    txType: 'expense' | 'income',
   ): Promise<{ categoryId: number; isAuto: boolean } | null> {
     const suggestion = await this.classifier
-      .suggest(userId, description, 'expense')
+      .suggest(userId, description, txType)
       .catch(() => ({ categoryId: null, source: null }));
     if (suggestion.categoryId !== null) {
       return { categoryId: suggestion.categoryId, isAuto: true };
@@ -194,8 +195,8 @@ export class WebhooksService {
 
     const visible = await this.categoriesRepo.find({
       where: [
-        { userId: IsNull(), type: 'expense' },
-        { userId, type: 'expense' },
+        { userId: IsNull(), type: txType },
+        { userId, type: txType },
       ],
       order: { id: 'ASC' },
     });
@@ -203,7 +204,7 @@ export class WebhooksService {
 
     const fallback =
       visible.find((c) => c.name === 'Khác') ??
-      visible.find((c) => c.name === 'Hóa đơn') ??
+      visible.find((c) => c.name === (txType === 'income' ? 'Lương' : 'Hóa đơn')) ??
       visible[0];
     return { categoryId: fallback.id, isAuto: false };
   }
@@ -213,10 +214,12 @@ export class WebhooksService {
       return { ok: true, test: true };
     }
 
-    // Chỉ tự động ghi nhận giao dịch tiền ra (chi tiêu) từ ví ngân hàng.
-    if (payload.transferType !== 'out') {
-      return { ok: true, ignored: 'not_outgoing' };
+    const transferType = payload.transferType?.trim().toLowerCase();
+    if (transferType !== 'out' && transferType !== 'in') {
+      return { ok: true, ignored: 'unsupported_transfer_type' };
     }
+    const txType: 'expense' | 'income' =
+      transferType === 'in' ? 'income' : 'expense';
 
     const amount = Math.round(Number(payload.transferAmount));
     if (!Number.isFinite(amount) || amount <= 0) {
@@ -254,11 +257,13 @@ export class WebhooksService {
     const rawDesc = (payload.content ?? payload.description ?? '')
       .replace(/\s+/g, ' ')
       .trim();
-    const description = (rawDesc || `Chi tiêu ${gateway || 'ngân hàng'}`).slice(
+    const defaultLabel = txType === 'income' ? 'Thu nhập' : 'Chi tiêu';
+    const description = (rawDesc || `${defaultLabel} ${gateway || 'ngân hàng'}`).slice(
       0,
       255,
     );
     const transactionDate = toVNDate(payload.transactionDate);
+    const balanceDelta = txType === 'income' ? toCents(amount) : -toCents(amount);
 
     let createdCount = 0;
     let duplicateCount = 0;
@@ -274,10 +279,10 @@ export class WebhooksService {
         continue;
       }
 
-      const cat = await this.pickExpenseCategoryId(wallet.userId, description);
+      const cat = await this.pickCategoryId(wallet.userId, description, txType);
       if (!cat) {
         this.logger.warn(
-          `User ${wallet.userId} chưa có danh mục chi tiêu để lưu giao dịch tự động`,
+          `User ${wallet.userId} chưa có danh mục ${txType === 'income' ? 'thu nhập' : 'chi tiêu'} để lưu giao dịch tự động`,
         );
         continue;
       }
@@ -288,14 +293,14 @@ export class WebhooksService {
             m,
             wallet.userId,
             wallet.id,
-            -toCents(amount),
+            balanceDelta,
           );
           await m.save(
             m.create(Transaction, {
               userId: wallet.userId,
               walletId: wallet.id,
               categoryId: cat.categoryId,
-              type: 'expense',
+              type: txType,
               amount,
               description,
               transactionDate,
@@ -309,7 +314,7 @@ export class WebhooksService {
         this.events.emit(wallet.userId, {
           date: transactionDate,
           amount,
-          type: 'expense',
+          type: txType,
         });
         createdCount += 1;
       } catch (err) {

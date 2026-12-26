@@ -57,13 +57,16 @@ export class NotificationsService {
 
     for (const tx of synced) {
       const walletLabel = tx.wallet?.name ?? 'Ví ngân hàng';
-      const catLabel = tx.category?.name ?? 'Chi tiêu';
+      const isIncome = tx.type === 'income';
+      const catLabel = tx.category?.name ?? (isIncome ? 'Thu nhập' : 'Chi tiêu');
       const desc = tx.description ? ` · ${tx.description}` : '';
       items.push({
         id: `bank-sync-${tx.id}`,
         type: 'bank_sync',
         severity: 'info',
-        title: `Tự động ghi nhận chi ${vnd(tx.amount)} từ ${walletLabel}`,
+        title: isIncome
+          ? `Tự động ghi nhận thu +${vnd(tx.amount)} vào ${walletLabel}`
+          : `Tự động ghi nhận chi ${vnd(tx.amount)} từ ${walletLabel}`,
         message: `Danh mục: ${catLabel}${desc}`,
         link: '/transactions',
         unseen: !tx.bankSyncSeen,

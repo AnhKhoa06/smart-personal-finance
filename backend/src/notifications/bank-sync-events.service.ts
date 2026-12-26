@@ -4,7 +4,7 @@ import { filter, interval, map, merge, Observable, Subject } from 'rxjs';
 export type BankSyncSavedPayload = {
   date: string;
   amount: number;
-  type: 'expense';
+  type: 'expense' | 'income';
 };
 
 type BankSyncEvent = {

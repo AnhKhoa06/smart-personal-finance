@@ -23,7 +23,7 @@ import type {
 } from "../api/finance";
 import Money from "../components/Money";
 import MoneyInput from "../components/MoneyInput";
-import { categoryIcon } from "../utils/categoryIcon";
+import { categoryIcon, categoryIconStyle } from "../utils/categoryIcon";
 import { dateVN, errMsg, todayISO } from "../utils/format";
 import { useHideBalance } from "../utils/hideBalance";
 import "./pages.css";
@@ -437,7 +437,7 @@ export default function OverviewPage() {
 
   return (
     <>
-      <div className="pg">
+      <div className="pg ov-page">
         <section className="tx-sum ov-tx-sum">
           <div className="tx-sc hero has-mascot">
             <div className="ov-hero-top">
@@ -750,7 +750,11 @@ export default function OverviewPage() {
                     const Icon = categoryIcon(t.category.name, t.type);
                     return (
                       <div className="ov-tx" key={t.id}>
-                        <span className="tx-ico" aria-hidden="true">
+                        <span
+                          className="tx-ico colored"
+                          style={categoryIconStyle(t.category.name, t.type)}
+                          aria-hidden="true"
+                        >
                           <Icon size={20} />
                         </span>
                         <div className="tx-main">

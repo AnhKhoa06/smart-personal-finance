@@ -24,7 +24,7 @@ import Money from "../components/Money";
 import MoneyInput from "../components/MoneyInput";
 import ProgressTrack from "../components/ProgressTrack";
 import { useToast } from "../components/toastContext";
-import { categoryIcon } from "../utils/categoryIcon";
+import { categoryIcon, categoryIconStyle } from "../utils/categoryIcon";
 import { errMsg } from "../utils/format";
 import "./pages.css";
 import "./plans.css";
@@ -331,7 +331,11 @@ export default function BudgetsPage() {
                 b.status === "ok" && pace !== null && b.percent > pace + 10;
               return (
                 <div key={b.id} className={`bd st-${b.status}`}>
-                  <span className="tx-ico" aria-hidden="true">
+                  <span
+                    className="tx-ico colored"
+                    style={categoryIconStyle(b.category.name, "expense")}
+                    aria-hidden="true"
+                  >
                     <Icon size={20} />
                   </span>
                   <div className="bd-main">

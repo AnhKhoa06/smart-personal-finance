@@ -177,7 +177,7 @@ function WalletModal({
                 onChange={(e) => setAutoSyncEnabled(e.target.checked)}
               />
               <span>
-                Tự động ghi nhận chi tiêu &amp; thông báo khi chuyển tiền ra
+                Tự động ghi nhận thu/chi &amp; thông báo khi có biến động số dư
               </span>
             </label>
           </>
@@ -238,8 +238,8 @@ function GpmPayConnectModal({ onClose }: { onClose: () => void }) {
           </p>
         )}
         <p className="pg-muted" style={{ marginTop: 0 }}>
-          Tự động ghi nhận chi tiêu, trừ số dư ví và hiện thông báo realtime mỗi
-          khi bạn chuyển tiền ra từ MB Bank (hoặc ngân hàng hỗ trợ).
+          Tự động ghi nhận thu/chi, cập nhật số dư ví và hiện thông báo realtime
+          mỗi khi tài khoản MB Bank (hoặc ngân hàng hỗ trợ) có biến động số dư.
         </p>
 
         <ol

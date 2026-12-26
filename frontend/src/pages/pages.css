@@ -654,10 +654,30 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--surface-2);
   border: 1px solid var(--line);
   color: var(--ink-soft);
+}
+.tx-ico.colored {
+  color: color-mix(in srgb, var(--cat-c) 78%, var(--ink-soft));
+  background: color-mix(in srgb, var(--cat-c) 8%, transparent);
+  border-color: transparent;
+}
+:root[data-theme="dark"] .tx-ico.colored {
+  color: color-mix(in srgb, var(--cat-c) 76%, #ffffff);
+  background: color-mix(in srgb, var(--cat-c) 12%, transparent);
+  border-color: transparent;
+}
+
+/* Trang Tổng quan: tăng độ bo tròn cho các khung cha */
+.ov-page .tx-sc,
+.ov-page .pg-card,
+.ov-page .cal,
+.ov-page .ov-card,
+.ov-page .sn,
+.ov-page .sv {
+  border-radius: 26px;
 }
 .tx-main {
   display: grid;
@@ -1071,6 +1091,30 @@
 @media (max-width: 600px) {
   .cal {
     padding: 14px;
+  }
+  .cal-head {
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .cal-head h2 {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .cal-nav {
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .cal-nav .icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+  .cal-nav strong {
+    min-width: auto;
+    padding: 0 4px;
+    font-size: 13px;
+    white-space: nowrap;
   }
   .cal-grid {
     gap: 4px;
@@ -1888,10 +1932,27 @@
     height: 18px;
   }
 }
-/* Thẻ hẹp thì ẩn linh vật để không đè lên số */
+/* Thẻ hẹp (mobile): gom nút con mắt cạnh chip số dư bên trái, dành trọn bên phải cho linh vật cân đối */
 @container (max-width: 480px) {
+  .ov-hero-top {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .ov-eye {
+    width: 34px;
+    height: 34px;
+  }
   .ov-mascot {
-    display: none;
+    width: 120px;
+    right: 12px;
+    bottom: 2px;
+    opacity: 0.98;
+  }
+}
+@container (max-width: 340px) {
+  .ov-mascot {
+    width: 98px;
+    right: 8px;
   }
 }
 
