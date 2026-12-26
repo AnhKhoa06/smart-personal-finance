@@ -402,6 +402,7 @@
     height: calc(100dvh - 16px);
     z-index: 30;
     width: 256px;
+    will-change: transform;
     transition: transform 0.2s ease;
   }
   .app.closed .sidebar {
@@ -424,8 +425,7 @@
     position: fixed;
     inset: 0;
     z-index: 29;
-    background: rgba(10, 22, 18, 0.35);
-    backdrop-filter: blur(2px);
+    background: rgba(10, 22, 18, 0.38);
   }
 }
 

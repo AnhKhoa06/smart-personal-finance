@@ -1241,11 +1241,14 @@
   place-items: center;
   width: 36px;
   height: 36px;
+  padding: 0;
+  margin: 0;
   border: 0;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
   cursor: pointer;
+  flex-shrink: 0;
   transition: background 0.15s;
 }
 .ov-chip:hover,
