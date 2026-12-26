@@ -148,6 +148,37 @@
   gap: 12px;
 }
 
+.cb-body::-webkit-scrollbar {
+  width: 5px;
+}
+
+.cb-body::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 6px 0;
+}
+
+.cb-body::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--primary) 65%, transparent);
+  border-radius: 999px;
+}
+
+.cb-body::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+.cb-body::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .cb-body {
+    scrollbar-width: thin;
+    scrollbar-color: var(--primary) transparent;
+  }
+}
+
 .cb-msg {
   display: flex;
   flex-direction: column;
