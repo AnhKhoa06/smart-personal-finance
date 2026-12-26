@@ -156,6 +156,7 @@
 .icon-btn {
   width: 38px;
   height: 38px;
+  padding: 0;
   display: grid;
   place-items: center;
   border: 1px solid var(--line-strong);
@@ -288,10 +289,15 @@
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background: color-mix(in srgb, var(--primary) 9%, var(--surface));
+  background: var(--primary-soft);
   border-bottom: 1px solid var(--line);
   flex-direction: row;
   margin-bottom: 0;
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .avatar-wrap .menu-head {
+    background: color-mix(in srgb, var(--primary) 9%, var(--surface));
+  }
 }
 .menu-ava {
   flex: none;
@@ -362,8 +368,14 @@
 }
 .avatar-wrap .menu-item.danger:hover,
 .avatar-wrap .menu-item.danger:focus-visible {
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  background: rgba(220, 38, 38, 0.12);
   color: var(--danger);
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .avatar-wrap .menu-item.danger:hover,
+  .avatar-wrap .menu-item.danger:focus-visible {
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+  }
 }
 
 /* Che khe phía trên thanh trên, không cho nội dung lọt ra khi cuộn */

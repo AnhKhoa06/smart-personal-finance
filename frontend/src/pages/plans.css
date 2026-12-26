@@ -4,10 +4,14 @@
   --pl-warn: #b9770e;
   --pl-bad: #c2412d;
   --pl-line: var(--line, rgba(0, 0, 0, 0.1));
-  --pl-line: color-mix(in srgb, currentColor 10%, transparent);
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .pl-page {
+    --pl-line: color-mix(in srgb, currentColor 10%, transparent);
+  }
 }
 :root[data-theme="dark"] .pl-page {
   --pl-warn: #e3a33a;
@@ -110,7 +114,12 @@
   position: relative;
   height: 10px;
   border-radius: 999px;
-  background: color-mix(in srgb, currentColor 9%, transparent);
+  background: var(--line);
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .pl-track {
+    background: color-mix(in srgb, currentColor 9%, transparent);
+  }
 }
 .pl-fill {
   position: absolute;
@@ -151,7 +160,12 @@
   font-weight: 600;
   white-space: nowrap;
   color: var(--pl-color);
-  background: color-mix(in srgb, var(--pl-color) 13%, transparent);
+  background: var(--surface-2);
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .pl-pill {
+    background: color-mix(in srgb, var(--pl-color) 13%, transparent);
+  }
 }
 
 /* ---------- Chọn tháng ---------- */
@@ -384,7 +398,11 @@
   border-radius: 12px;
   color: var(--pl-color);
   background: var(--surface-2);
-  background: color-mix(in srgb, var(--pl-color) 13%, transparent);
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .nt-ico {
+    background: color-mix(in srgb, var(--pl-color) 13%, transparent);
+  }
 }
 .nt strong {
   display: block;
@@ -1136,7 +1154,12 @@
   gap: 4px;
   padding: 4px;
   border-radius: 12px;
-  background: color-mix(in srgb, currentColor 7%, transparent);
+  background: var(--surface-2);
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .ct-tabs {
+    background: color-mix(in srgb, currentColor 7%, transparent);
+  }
 }
 .ct-tab {
   display: inline-flex;

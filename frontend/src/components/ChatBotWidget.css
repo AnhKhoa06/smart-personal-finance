@@ -159,8 +159,12 @@
 
 .cb-body::-webkit-scrollbar-thumb {
   background: var(--primary);
-  background: color-mix(in srgb, var(--primary) 65%, transparent);
   border-radius: 999px;
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .cb-body::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--primary) 65%, transparent);
+  }
 }
 
 .cb-body::-webkit-scrollbar-thumb:hover {
