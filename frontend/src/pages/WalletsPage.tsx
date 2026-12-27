@@ -269,6 +269,13 @@ function GpmPayConnectModal({ onClose }: { onClose: () => void }) {
           </li>
         </ol>
 
+        <p className="pg-muted" style={{ margin: 0, fontSize: "12.5px" }}>
+          Mẹo: Chỉ cần thực hiện bước kết nối này <strong>1 lần duy nhất</strong>{" "}
+          (nếu trình duyệt điện thoại đời cũ không tải được trang GPMPay, bạn có
+          thể kết nối trên máy tính rồi sử dụng đồng bộ bình thường trên mọi
+          thiết bị).
+        </p>
+
         {configured === false && (
           <p className="pg-muted" role="status">
             Server chưa cấu hình <code>GPMPAY_CLIENT_ID</code> /{" "}

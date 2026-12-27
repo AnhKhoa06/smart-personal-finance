@@ -31,10 +31,12 @@ function getCtor(): SRCtor | null {
 export const speechSupported = () => getCtor() !== null;
 
 const NO_PERMISSION =
-  "Chưa cấp quyền micro. Hãy cho phép micro ở thanh địa chỉ rồi thử lại.";
+  "Chưa cấp quyền micro. Hãy cho phép micro cho trang web rồi chạm lại vào nút micro.";
+const SERVICE_NOT_ALLOWED =
+  "Trình duyệt này chặn nhận diện giọng nói tự động. Trên iPhone hãy mở bằng Safari (bật Đọc chính tả trong Cài đặt bàn phím), hoặc chạm vào ô nhập bên trên để gõ / dùng micro trên bàn phím.";
 const ERRORS: Record<string, string> = {
   "not-allowed": NO_PERMISSION,
-  "service-not-allowed": NO_PERMISSION,
+  "service-not-allowed": SERVICE_NOT_ALLOWED,
   "no-speech": "Không nghe thấy giọng nói. Chạm vào micro để nói lại.",
   "audio-capture": "Không tìm thấy micro trên thiết bị.",
   network:
@@ -111,6 +113,7 @@ export function useSpeech(onResult: (text: string) => void) {
     rec.onerror = (e) => {
       if (e.error === "aborted") return;
       failed = true;
+      setListening(false);
       setError(
         ERRORS[e.error] ?? "Không nhận diện được giọng nói, thử lại nhé.",
       );

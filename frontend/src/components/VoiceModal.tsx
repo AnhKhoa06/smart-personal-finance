@@ -135,9 +135,13 @@ export default function VoiceModal({
     void analyze(text);
   });
 
-  // Mở modal là nghe luôn nếu trình duyệt hỗ trợ mic. Trễ một nhịp để tránh start/abort hai lần ở StrictMode.
+  // Trên desktop: mở modal là nghe luôn. Trên điện thoại (đặc biệt iOS): buộc phải chạm trực tiếp vào nút micro mới được cấp quyền.
   useEffect(() => {
     if (!canSpeech) return;
+    const isMobile =
+      window.matchMedia?.("(pointer: coarse)").matches ||
+      /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    if (isMobile) return;
     const t = setTimeout(start, 300);
     return () => clearTimeout(t);
   }, [start, canSpeech]);
