@@ -241,7 +241,7 @@ export default function TransactionModal({
                 ref={fileRef}
                 type="file"
                 accept="image/*"
-                hidden
+                className="sr-file-input"
                 onChange={(e) => void handleReceiptFile(e.target.files?.[0])}
               />
               <button

@@ -42,9 +42,14 @@ export default function QuickAddFab({
   const [draft, setDraft] = useState<TxDraft | null>(null);
   const [scanning, setScanning] = useState(false);
   const receiptRef = useRef<HTMLInputElement>(null);
-  const pendingWalletsRef = useRef<Wallet[]>([]);
+  const pendingLoadRef = useRef<Promise<Wallet[] | null> | null>(null);
 
   const canVoice = speechSupported();
+  const isMobile =
+    typeof window !== "undefined" &&
+    ((typeof window.matchMedia === "function" &&
+      window.matchMedia("(pointer: coarse)").matches) ||
+      /iPhone|iPad|iPod|Android/i.test(navigator.userAgent));
 
   const load = useCallback(async () => {
     try {
@@ -74,8 +79,22 @@ export default function QuickAddFab({
     if (next && !loaded) await load();
   }
 
-  async function choose(mode: Mode) {
+  function choose(mode: Mode) {
     setOpen(false);
+    if (mode === "receipt") {
+      if (loaded && wallets.length === 0) {
+        toast.warning("Hãy tạo ví trước khi thêm giao dịch");
+        return;
+      }
+      // Gọi .click() đồng bộ ngay trong user gesture để iOS/Android mở camera trực tiếp không bị chặn
+      pendingLoadRef.current = load();
+      receiptRef.current?.click();
+      return;
+    }
+    void chooseAsync(mode);
+  }
+
+  async function chooseAsync(mode: Exclude<Mode, "receipt">) {
     // Luôn tải lại để ví và danh mục mới tạo có mặt
     const list = await load();
     if (!list) return;
@@ -85,11 +104,6 @@ export default function QuickAddFab({
     }
     if (mode === "voice") {
       setVoiceOpen(true);
-      return;
-    }
-    if (mode === "receipt") {
-      pendingWalletsRef.current = list;
-      receiptRef.current?.click();
       return;
     }
     setDraft({
@@ -107,11 +121,18 @@ export default function QuickAddFab({
     setScanning(true);
     toast.info("Đang đọc hóa đơn...");
     try {
-      const dataUrl = await toReceiptDataUrl(file);
+      const loadPromise = pendingLoadRef.current ?? load();
+      pendingLoadRef.current = null;
+      const [dataUrl, loadedWallets] = await Promise.all([
+        toReceiptDataUrl(file),
+        loadPromise,
+      ]);
+      const list = loadedWallets ?? wallets;
+      if (list.length === 0) {
+        toast.warning("Hãy tạo ví trước khi thêm giao dịch");
+        return;
+      }
       const res = await scanReceipt(dataUrl);
-      const list = pendingWalletsRef.current.length
-        ? pendingWalletsRef.current
-        : wallets;
       if (!res.available) {
         toast.error("AI quét hóa đơn tạm thời chưa sẵn sàng.");
         return;
@@ -152,9 +173,16 @@ export default function QuickAddFab({
         ref={receiptRef}
         type="file"
         accept="image/*"
-        hidden
+        capture={isMobile ? "environment" : undefined}
+        className="sr-file-input"
         onChange={(e) => void onPickReceipt(e.target.files?.[0])}
       />
+      {scanning && (
+        <div className="rc-scanning" role="status" aria-live="polite">
+          <span className="rc-spin" aria-hidden="true" />
+          <span>Đang đọc hóa đơn...</span>
+        </div>
+      )}
       {open && <div className="fab-scrim" onClick={() => setOpen(false)} />}
 
       <div className={`fab${open ? " open" : ""}`}>
@@ -167,7 +195,7 @@ export default function QuickAddFab({
               tabIndex={open ? 0 : -1}
               className={`fab-opt ${mode}`}
               style={{ "--n": options.length - 1 - i } as CSSProperties}
-              onClick={() => void choose(mode)}
+              onClick={() => choose(mode)}
             >
               <span className="fab-opt-label">{label}</span>
               <span className="fab-opt-ico">
