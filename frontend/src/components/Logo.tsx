@@ -19,21 +19,13 @@ export default function Logo({ size = 44 }: { size?: number }) {
           y2="46"
           gradientUnits="userSpaceOnUse"
         >
-          <stop
-            offset="0"
-            style={{
-              stopColor: "color-mix(in srgb, var(--primary) 65%, #fff)",
-            }}
-          />
-          <stop
-            offset="1"
-            style={{
-              stopColor: "color-mix(in srgb, var(--primary) 82%, #000)",
-            }}
-          />
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.28" />
+          <stop offset="0.5" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="1" stopColor="#000000" stopOpacity="0.22" />
         </linearGradient>
       </defs>
 
+      <circle cx="24" cy="24" r="24" fill="var(--primary, #2f7d5b)" />
       <circle cx="24" cy="24" r="24" fill={`url(#${id})`} />
       {/* ánh sáng nhẹ phía trên */}
       <ellipse cx="19" cy="9" rx="13" ry="6" fill="#fff" opacity=".13" />
@@ -69,8 +61,8 @@ export default function Logo({ size = 44 }: { size?: number }) {
         rx="6.5"
         ry="2.1"
         fill="none"
-        stroke="color-mix(in srgb, var(--primary) 70%, #000)"
-        strokeOpacity=".25"
+        stroke="var(--primary, #1f6b4a)"
+        strokeOpacity=".3"
         strokeWidth="1"
       />
     </svg>
